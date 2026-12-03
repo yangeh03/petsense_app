@@ -13,6 +13,7 @@ export const DEMO_MAP_ID = 'demo-home';
 const SECOND = 1_000;
 const DAY = 86_400_000;
 const SHANGHAI_OFFSET = 8 * 3_600_000;
+const JUMP_SECONDS = 2;
 const BARK_SECONDS = 5;
 const SCRIPT = [
   ['walking', 5],
@@ -21,9 +22,9 @@ const SCRIPT = [
   ['lying down', 5],
   ['standing', 5],
   ['walking', 5],
-  ['jumping', 1],
+  ['jumping', JUMP_SECONDS],
   ['walking', 5],
-  ['jumping', 1],
+  ['jumping', JUMP_SECONDS],
   ['standing', 5],
   ['standing', BARK_SECONDS],
 ] as const;

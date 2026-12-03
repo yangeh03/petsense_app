@@ -63,17 +63,15 @@ export default function DashboardScreen() {
   const summary = data?.summary;
   const hasCoverage = !!summary?.firstObservedAt;
   const online = !!matchingLive && current;
-  const statusLabel = demo
-    ? '演示模式 · 项圈在线'
-    : replay
-      ? '正在回放实验数据'
-      : online
-        ? '项圈在线'
-        : current
-          ? `最近同步 ${clockTime(frame!.receivedAt)}`
-          : matchingSnapshot
-            ? `最近更新 ${clockTime(matchingSnapshot.receivedAt)}`
-            : '等待项圈数据';
+  const statusLabel = replay
+    ? '正在回放实验数据'
+    : online
+      ? '项圈在线'
+      : current
+        ? `最近同步 ${clockTime(frame!.receivedAt)}`
+        : matchingSnapshot
+          ? `最近更新 ${clockTime(matchingSnapshot.receivedAt)}`
+          : '等待项圈数据';
   const format = (value: number | undefined, decimals = 0) =>
     value !== undefined && Number.isFinite(value) && value > 0 ? value.toFixed(decimals) : '—';
 

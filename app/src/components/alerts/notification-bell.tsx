@@ -26,7 +26,12 @@ export function NotificationBell() {
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} hitSlop={10} accessibilityLabel="通知中心">
+      <Pressable
+        onPress={() => setOpen(true)}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel="通知中心"
+      >
         <SymbolView
           name={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }}
           size={21}
