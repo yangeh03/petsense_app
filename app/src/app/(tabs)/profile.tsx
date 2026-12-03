@@ -7,13 +7,22 @@ import { useCallback, useRef, useState } from 'react';
 import { DeviceCard } from '@/components/device-card';
 import StatusBarScrim from '@/components/status-bar-scrim';
 import { FollowListModal } from '@/components/social/follow-list-modal';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
+import { useDemoMode } from '@/hooks/use-demo-mode';
 import { usePetChanges } from '@/hooks/use-pet-changes';
 import { useTheme } from '@/hooks/use-theme';
 import { absoluteUrl, fetchUserProfile } from '@/services/api';
@@ -26,6 +35,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, loading, logout } = useAuth();
+  const { enabled: demoEnabled } = useDemoMode();
   const [loadedProfile, setProfile] = useState<UserProfile | null>(null);
   const profile = loadedProfile?.id === user?.id ? loadedProfile : null;
   const sequence = useRef(0);
@@ -98,6 +108,7 @@ export default function ProfileScreen() {
               </ThemedText>
             </Pressable>
           </ThemedView>
+          <DemoModeCard />
         </ThemedView>
       </ScrollView>
     );
@@ -246,7 +257,17 @@ export default function ProfileScreen() {
           <View style={styles.sectionHeader}>
             <ThemedText type="smallBold">项圈与连接</ThemedText>
           </View>
-          <DeviceCard />
+          {demoEnabled ? (
+            <Pressable onPress={() => router.push('/monitor')} accessibilityRole="button">
+              <ThemedView type="backgroundElement" style={styles.menuRow}>
+                <ThemedText style={styles.menuLabel}>演示项圈 · 在线</ThemedText>
+                <AppIcon name="chevron-right" size={14} color={theme.textSecondary} />
+              </ThemedView>
+            </Pressable>
+          ) : (
+            <DeviceCard />
+          )}
+          <DemoModeCard />
 
           <View style={styles.sectionHeader}>
             <ThemedText type="smallBold">伙伴</ThemedText>
@@ -352,6 +373,27 @@ export default function ProfileScreen() {
   );
 }
 
+function DemoModeCard() {
+  const { enabled, setEnabled } = useDemoMode();
+  const theme = useTheme();
+  return (
+    <ThemedView type="backgroundElement" style={[styles.menuRow, styles.demoRow]}>
+      <View style={styles.menuLabel}>
+        <ThemedText type="smallBold">演示模式</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {enabled ? '已开启，前往「今日」观看 Marni 的动作' : '用模拟项圈体验动作识别与健康监测'}
+        </ThemedText>
+      </View>
+      <Switch
+        accessibilityLabel="演示模式"
+        value={enabled}
+        onValueChange={setEnabled}
+        trackColor={{ true: theme.tint }}
+      />
+    </ThemedView>
+  );
+}
+
 function StatCell({
   value,
   label,
@@ -372,6 +414,7 @@ function StatCell({
 }
 
 const styles = StyleSheet.create({
+  demoRow: { width: '100%', maxWidth: MaxContentWidth },
   scrollView: { flex: 1 },
   // 水平边距统一放在 contentContainer（滚动容器级），兼容各端渲染差异
   contentContainer: { paddingHorizontal: Spacing.four },

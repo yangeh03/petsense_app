@@ -2,7 +2,13 @@ import { selectPetAvatar } from '@/services/pet-avatar';
 import type { DashboardData } from '@/types/social';
 import type { TelemetryFrame } from '@/types/telemetry';
 
-export type MapPet = { animationUrl: string | null; label: string; current: boolean; name: string };
+export type MapPet = {
+  animationUrl: string | null;
+  animationAsset?: number;
+  label: string;
+  current: boolean;
+  name: string;
+};
 
 /** Share the dashboard's device, confidence and identity checks; never preview an action here. */
 export function selectMapPet(

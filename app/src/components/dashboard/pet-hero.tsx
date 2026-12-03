@@ -4,9 +4,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Fonts, Shadows } from '@/constants/theme';
+import { demoPetImages } from '@/data/demo-pet-media';
 import { useTheme } from '@/hooks/use-theme';
 import { absoluteUrl } from '@/services/api';
 import {
+  inferPetAction,
   PET_ACTIONS,
   selectPetAvatar,
   shouldPromotePetMedia,
@@ -14,6 +16,38 @@ import {
 } from '@/services/pet-avatar';
 import type { PetAvatarTemplate, PetgifPet, SocialPet } from '@/types/social';
 import type { TelemetryFrame } from '@/types/telemetry';
+
+export function DemoPetHero({ frame }: { frame: TelemetryFrame | null }) {
+  const theme = useTheme();
+  const action = inferPetAction(frame) ?? 'stand';
+  const label = PET_ACTIONS[action];
+  return (
+    <View style={styles.hero}>
+      <View
+        style={[styles.ring, { borderColor: theme.online, backgroundColor: theme.tintBackground }]}
+      >
+        <View style={styles.portrait}>
+          <Image
+            key={action}
+            source={demoPetImages[action]}
+            accessibilityLabel={`Marni · ${label}`}
+            contentFit="contain"
+            style={styles.image}
+          />
+        </View>
+        <View
+          style={[
+            styles.badge,
+            { backgroundColor: theme.backgroundElement, boxShadow: Shadows.chip },
+          ]}
+        >
+          <View style={[styles.dot, { backgroundColor: theme.online }]} />
+          <ThemedText type="smallBold">{label}</ThemedText>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 /** 数字宠物即界面：轻点播放互动，长按编辑；不设说明性按钮。 */
 export function PetHero({

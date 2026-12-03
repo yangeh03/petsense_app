@@ -38,11 +38,13 @@ export function PositionMarker({
   pet?: MapPet;
 }) {
   const theme = useTheme();
-  const [failedAsset, setFailedAsset] = useState<string | null>(null);
+  const [failedAsset, setFailedAsset] = useState<string | number | null>(null);
   const size = 40 / zoom;
   const reducedMotion = useReducedMotion();
-  const playable =
-    fresh && pet?.current && pet.animationUrl && failedAsset !== pet.animationUrl && !reducedMotion;
+  const asset = pet?.animationAsset ?? pet?.animationUrl;
+  const imageSource =
+    pet?.animationAsset ?? (pet?.animationUrl ? { uri: absoluteUrl(pet.animationUrl) } : null);
+  const playable = fresh && pet?.current && asset && failedAsset !== asset && !reducedMotion;
   const location = useSharedValue(motionTarget(null, point, polygon));
   const wasFresh = useRef(false);
   const lastTarget = useRef<Point | null>(null);
@@ -106,12 +108,12 @@ export function PositionMarker({
     >
       {playable ? (
         <Image
-          source={{ uri: absoluteUrl(pet.animationUrl!) }}
+          source={imageSource}
           autoplay
           contentFit="contain"
           transition={0}
           style={[StyleSheet.absoluteFill, { margin: 3 / zoom }]}
-          onError={() => setFailedAsset(pet.animationUrl)}
+          onError={() => setFailedAsset(asset)}
         />
       ) : (
         <ThemedText style={{ fontSize: 28 / zoom, lineHeight: size }}>🐾</ThemedText>

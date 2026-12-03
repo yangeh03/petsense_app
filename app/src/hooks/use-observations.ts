@@ -2,7 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
 import { useAuth } from '@/hooks/use-auth';
+import { useDemoSession } from '@/hooks/use-demo-mode';
 import { fetchDashboard } from '@/services/api';
+import { demoDashboard, demoObservations } from '@/services/demo-telemetry';
 import { refreshCareRules } from '@/services/care-rules';
 import { observationsForPet } from '@/services/observation-view';
 import { fetchObservations } from '@/services/observations';
@@ -16,15 +18,17 @@ type Result = {
 };
 
 /** Scope cached data to the signed-in user; refresh profile, history and current snapshot together. */
-export function useObservations(period: ObservationPeriod, enabled = true) {
+export function useObservations(period: ObservationPeriod, enabled = true, includeDemo = false) {
   const { user } = useAuth();
+  const demo = useDemoSession(includeDemo);
+  const fetchEnabled = enabled && !demo;
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const sequence = useRef(0);
   const controller = useRef<AbortController | null>(null);
   const load = useCallback(async () => {
-    if (!user || !enabled) return;
+    if (!user || !fetchEnabled) return;
     const requestId = ++sequence.current;
     setBusy(true);
     controller.current?.abort();
@@ -62,10 +66,10 @@ export function useObservations(period: ObservationPeriod, enabled = true) {
         : '',
     );
     setBusy(false);
-  }, [user, period, enabled]);
+  }, [user, period, fetchEnabled]);
   useFocusEffect(
     useCallback(() => {
-      if (!enabled) return;
+      if (!fetchEnabled) return;
       void load();
       const timer = setInterval(() => void load(), 15_000);
       return () => {
@@ -73,8 +77,17 @@ export function useObservations(period: ObservationPeriod, enabled = true) {
         controller.current?.abort();
         sequence.current += 1;
       };
-    }, [load, enabled]),
+    }, [load, fetchEnabled]),
   );
+  if (demo) {
+    return {
+      dashboard: demoDashboard,
+      observations: demoObservations(period, demo.startedAt, demo.now),
+      error: '',
+      busy: false,
+      reload: load,
+    };
+  }
   const scoped = result?.userId === user?.id ? result : null;
   return {
     dashboard: scoped?.dashboard ?? null,
