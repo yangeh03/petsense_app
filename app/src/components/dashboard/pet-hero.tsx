@@ -32,10 +32,23 @@ export function DemoPetHero({ frame }: { frame: TelemetryFrame | null }) {
             key={label}
             source={demoPetImage(action, barking)}
             accessibilityLabel={`Marni · ${label}`}
+            autoplay
+            recyclingKey={label}
+            cachePolicy="memory-disk"
             contentFit="contain"
             style={styles.image}
           />
         </View>
+        {barking && (
+          <View
+            pointerEvents="none"
+            style={[styles.barkBubble, { backgroundColor: theme.tintBackground }]}
+          >
+            <ThemedText type="smallBold" themeColor="tintForeground">
+              汪！
+            </ThemedText>
+          </View>
+        )}
         <View
           style={[
             styles.badge,
@@ -255,6 +268,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   image: { width: '100%', height: '100%' },
+  barkBubble: {
+    position: 'absolute',
+    top: 26,
+    left: -16,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
+    boxShadow: Shadows.chip,
+  },
   preload: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   emoji: { fontSize: 62, lineHeight: 80, fontFamily: Fonts.rounded },
   badge: {
