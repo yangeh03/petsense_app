@@ -13,6 +13,7 @@ export const DEMO_MAP_ID = 'demo-home';
 const SECOND = 1_000;
 const DAY = 86_400_000;
 const SHANGHAI_OFFSET = 8 * 3_600_000;
+const BARK_SECONDS = 5;
 const SCRIPT = [
   ['walking', 5],
   ['standing', 5],
@@ -23,11 +24,14 @@ const SCRIPT = [
   ['jumping', 1],
   ['walking', 5],
   ['jumping', 1],
+  ['standing', 5],
+  ['standing', BARK_SECONDS],
 ] as const;
 
 export const DEMO_CYCLE_SECONDS = SCRIPT.reduce((total, [, length]) => total + length, 0);
+const BARK_START = DEMO_CYCLE_SECONDS - BARK_SECONDS;
 
-export function demoAction(second: number) {
+function demoAction(second: number) {
   let offset = ((second % DEMO_CYCLE_SECONDS) + DEMO_CYCLE_SECONDS) % DEMO_CYCLE_SECONDS;
   for (const [label, length] of SCRIPT) {
     if (offset < length) return label;
@@ -89,7 +93,7 @@ export function demoFrame(startedAt: number, now: number): TelemetryFrame {
   const second = Math.floor((now - startedAt) / SECOND);
   const label = demoAction(second);
   const moving = label === 'walking' || label === 'jumping';
-  const barking = second % DEMO_CYCLE_SECONDS === 32 || second % DEMO_CYCLE_SECONDS === 33;
+  const barking = second % DEMO_CYCLE_SECONDS >= BARK_START;
   const variation = Math.sin(second / 5);
   const receivedAt = new Date(now).toISOString();
   const motionPhase = walkingTime(Math.max(0, second)) / 11;
@@ -204,9 +208,13 @@ export function demoObservations(
   ];
   const observedSeconds = (days - 1) * 1800 + Math.floor((now - firstToday) / SECOND);
   const walkingSeconds = (days - 1) * 780 + Math.floor(seededSeconds * 0.45) + liveWalking;
-  const lastCycle = Math.floor((secondsSinceStart - 32) / DEMO_CYCLE_SECONDS);
+  const lastCycle = Math.floor((secondsSinceStart - BARK_START) / DEMO_CYCLE_SECONDS);
   const soundAt =
-    lastCycle < 0 ? startedAt - 15_000 : startedAt + (lastCycle * DEMO_CYCLE_SECONDS + 32) * SECOND;
+    lastCycle < 0
+      ? startedAt - 15_000
+      : startedAt + (lastCycle * DEMO_CYCLE_SECONDS + BARK_START) * SECOND;
+  const soundFrames =
+    lastCycle < 0 ? 2 : Math.min(BARK_SECONDS, Math.floor((now - soundAt) / SECOND) + 1);
   const soundVisible = soundAt >= start;
   const count = period === 'day' ? 12 : days;
   const interval = period === 'day' ? 3_600_000 : DAY;
@@ -245,10 +253,10 @@ export function demoObservations(
             id: -1,
             label: 'bark',
             startedAt: iso(soundAt),
-            lastSeenAt: iso(Math.min(now, soundAt + 2000)),
-            frames: 2,
+            lastSeenAt: iso(soundAt + (soundFrames - 1) * SECOND),
+            frames: soundFrames,
             confidence: 0.93,
-            observedSeconds: 2,
+            observedSeconds: soundFrames,
             experimental: false,
           },
         ]

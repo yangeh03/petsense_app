@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Fonts, Shadows } from '@/constants/theme';
-import { demoPetImages } from '@/data/demo-pet-media';
+import { demoPetImage } from '@/data/demo-pet-media';
 import { useTheme } from '@/hooks/use-theme';
 import { absoluteUrl } from '@/services/api';
 import {
@@ -20,7 +20,8 @@ import type { TelemetryFrame } from '@/types/telemetry';
 export function DemoPetHero({ frame }: { frame: TelemetryFrame | null }) {
   const theme = useTheme();
   const action = inferPetAction(frame) ?? 'stand';
-  const label = PET_ACTIONS[action];
+  const barking = frame?.edge?.sound?.label === 'bark';
+  const label = barking ? `${PET_ACTIONS[action]} · 吠叫` : PET_ACTIONS[action];
   return (
     <View style={styles.hero}>
       <View
@@ -28,8 +29,8 @@ export function DemoPetHero({ frame }: { frame: TelemetryFrame | null }) {
       >
         <View style={styles.portrait}>
           <Image
-            key={action}
-            source={demoPetImages[action]}
+            key={label}
+            source={demoPetImage(action, barking)}
             accessibilityLabel={`Marni · ${label}`}
             contentFit="contain"
             style={styles.image}
