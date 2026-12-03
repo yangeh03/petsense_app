@@ -11,7 +11,7 @@ import { DisplayPlanCard } from '@/components/location/display-plan';
 import { useDisplayPlan } from '@/hooks/use-display-plan';
 import { GpsMap } from '@/components/location/gps-map';
 import { BottomTabInset, Fonts, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
-import { demoPetImages } from '@/data/demo-pet-media';
+import { demoPetImage } from '@/data/demo-pet-media';
 import { useLocationMode } from '@/hooks/use-location-mode';
 import { useObservations } from '@/hooks/use-observations';
 import { usePositionMap } from '@/hooks/use-position-map';
@@ -174,7 +174,15 @@ export default function TrackingScreen() {
                   map={location.map}
                   position={location.position}
                   pet={
-                    demoAction ? { ...mapPet, animationAsset: demoPetImages[demoAction] } : mapPet
+                    demoAction
+                      ? {
+                          ...mapPet,
+                          animationAsset: demoPetImage(
+                            demoAction,
+                            actionFrame?.edge?.sound?.label === 'bark',
+                          ),
+                        }
+                      : mapPet
                   }
                   backgroundAsset={demo ? DEMO_FLOORPLAN : undefined}
                   trail={EMPTY_TRAIL}

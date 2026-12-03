@@ -104,13 +104,7 @@ export default function DashboardScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               {new Date(now).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })}
             </ThemedText>
-            {demo ? (
-              <ThemedText type="smallBold" themeColor="tintForeground">
-                演示模式
-              </ThemedText>
-            ) : (
-              <NotificationBell />
-            )}
+            <NotificationBell />
           </View>
           <InboxPreviewCard petId={pet?.id} />
           <View style={styles.welcome}>
