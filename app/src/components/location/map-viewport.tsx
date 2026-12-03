@@ -24,6 +24,7 @@ export function MapViewport({
   onImageReady,
   preview = false,
   pet,
+  backgroundAsset,
 }: {
   map: UwbMap;
   position: UwbPosition | null;
@@ -34,6 +35,7 @@ export function MapViewport({
   onImageReady?: (ready: boolean) => void;
   preview?: boolean;
   pet?: MapPet;
+  backgroundAsset?: number;
 }) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
@@ -133,7 +135,7 @@ export function MapViewport({
             <Image
               key={source}
               accessibilityLabel="重建空间俯视底图"
-              source={{ uri: source, width: bg.width, height: bg.height }}
+              source={backgroundAsset ?? { uri: source, width: bg.width, height: bg.height }}
               style={[styles.raster, rasterRect]}
               contentFit="fill"
               allowDownscaling={false}

@@ -23,6 +23,7 @@ const petgif = {
     sit: { gifUrl: '/sit.gif' },
     lie_down: { gifUrl: '/lie.gif' },
     walk: { gifUrl: '/walk.gif' },
+    jump: { gifUrl: '/jump.gif' },
   },
 };
 const frame = (label, confidence = 1) => ({
@@ -45,6 +46,7 @@ test('each supported edge action selects only its own preset even with invalid h
     ['sitting', 'sit', '/sit.gif'],
     ['lying down', 'lie_down', '/lie.gif'],
     ['walking', 'walk', '/walk.gif'],
+    ['jumping', 'jump', '/jump.gif'],
   ]) {
     const result = select({ frame: frame(label) });
     assert.equal(result.actionKey, key);

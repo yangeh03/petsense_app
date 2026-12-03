@@ -11,32 +11,59 @@ import { DisplayPlanCard } from '@/components/location/display-plan';
 import { useDisplayPlan } from '@/hooks/use-display-plan';
 import { GpsMap } from '@/components/location/gps-map';
 import { BottomTabInset, Fonts, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
+import { demoPetImages } from '@/data/demo-pet-media';
 import { useLocationMode } from '@/hooks/use-location-mode';
 import { useObservations } from '@/hooks/use-observations';
 import { usePositionMap } from '@/hooks/use-position-map';
 import { useTelemetry } from '@/hooks/use-telemetry';
 import { useTheme } from '@/hooks/use-theme';
 import { selectMapPet } from '@/services/map-pet';
+import { DEMO_MAP_ID, demoPosition } from '@/services/demo-telemetry';
 import { gpsView } from '@/services/gps-view';
+import { inferPetAction } from '@/services/pet-avatar';
 import { parseTelemetryMessage } from '@/services/telemetry-service';
 
 import type { LocationMode } from '@/services/location-mode';
+import type { UwbMap } from '@/types/uwb';
 
 /** 室内地图不再绘制实时轨迹；MapViewport 仅绘制当前（或最后）位置。 */
 const EMPTY_TRAIL: { x: number; y: number }[] = [];
+const DEMO_FLOORPLAN = require('@/assets/images/floorplan/floorplan-cartoon-v1.png');
+const DEMO_MAP: UwbMap = {
+  schemaVersion: 1,
+  mapId: DEMO_MAP_ID,
+  version: '1',
+  name: '演示户型',
+  units: 'm',
+  polygon: [
+    [0, 0],
+    [13.3, 0],
+    [13.3, 11.83],
+    [0, 11.83],
+  ],
+  anchors: [],
+  background: {
+    file: 'floorplan-cartoon-v1.png',
+    imageDataUri: '',
+    origin: [0, 0],
+    metersPerPixel: 0.01,
+    width: 1330,
+    height: 1183,
+  },
+  staleAfterMs: 10_000,
+};
 
 function formatClock(timestamp: number) {
   const date = new Date(timestamp);
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
-/** Coordinates require both real UWB measurements and a calibrated layout; never substitute a demo route. */
 export default function TrackingScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { dashboard, observations } = useObservations('day');
-  const { latest, isFresh, now, displayState } = useTelemetry();
+  const { dashboard, observations } = useObservations('day', true, true);
+  const { latest, isFresh, now, displayState, demo } = useTelemetry();
   const snapshot = useMemo(
     () =>
       observations?.latest
@@ -66,9 +93,15 @@ export default function TrackingScreen() {
     actionFrame,
     displayState !== 'replaying' && actionAge >= -5000 && actionAge < 10_000,
   );
+  const demoAction = demo ? inferPetAction(actionFrame) : null;
   const hasRanges = matching?.uwb?.valid && matching.uwb.distanceMm.length > 0;
-  const location = usePositionMap(dashboard?.pet?.device_id);
-  const display = useDisplayPlan(dashboard?.pet?.device_id);
+  const liveDevice = demo ? undefined : dashboard?.pet?.device_id;
+  const liveLocation = usePositionMap(liveDevice);
+  const location =
+    demo && latest
+      ? { ...liveLocation, map: DEMO_MAP, position: demoPosition(latest), fresh: true }
+      : liveLocation;
+  const display = useDisplayPlan(liveDevice);
   const [dragging, setDragging] = useState(false);
   const { mode, setMode } = useLocationMode();
   const deviceId = dashboard?.pet?.device_id ?? null;
@@ -117,6 +150,11 @@ export default function TrackingScreen() {
         ]}
       >
         <ThemedText style={styles.title}>位置</ThemedText>
+        {demo && (
+          <ThemedText type="smallBold" themeColor="tintForeground">
+            演示模式 · 模拟位置
+          </ThemedText>
+        )}
         <ModeSegment mode={mode} onChange={setMode} />
         {mode === 'indoor' ? (
           <View style={styles.panel}>
@@ -135,7 +173,10 @@ export default function TrackingScreen() {
                   key={`${location.map.mapId}:${location.map.version}:${location.map.revision ?? ''}`}
                   map={location.map}
                   position={location.position}
-                  pet={mapPet}
+                  pet={
+                    demoAction ? { ...mapPet, animationAsset: demoPetImages[demoAction] } : mapPet
+                  }
+                  backgroundAsset={demo ? DEMO_FLOORPLAN : undefined}
                   trail={EMPTY_TRAIL}
                   fresh={location.fresh}
                   onDragging={setDragging}
@@ -220,7 +261,7 @@ export default function TrackingScreen() {
                   )}
                 </View>
               )}
-            {deviceId && (
+            {!demo && deviceId && (
               <LocationRow
                 icon={{ ios: 'gearshape', android: 'settings', web: 'settings' }}
                 title="室内地图设置"

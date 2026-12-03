@@ -15,6 +15,7 @@ import { TrendPanel } from '@/components/observations/trend-panel';
 import { ThemedText } from '@/components/themed-text';
 import { BottomTabInset, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
+import { useDemoMode } from '@/hooks/use-demo-mode';
 import { useObservations } from '@/hooks/use-observations';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchAgentObservation, type AgentObservation } from '@/services/agent';
@@ -28,6 +29,7 @@ export default function RecordsScreen() {
 }
 
 function RecordsContent() {
+  const { enabled: demo } = useDemoMode();
   const theme = useTheme();
   const params = useLocalSearchParams<{ petId?: string; start?: string; end?: string }>();
   const originalRange = useRef({ start: params.start, end: params.end });
@@ -36,7 +38,7 @@ function RecordsContent() {
   const [rangeError, setRangeError] = useState('');
   useEffect(() => {
     let active = true;
-    if (params.petId && params.start && params.end) {
+    if (!demo && params.petId && params.start && params.end) {
       void fetchAgentObservation(Number(params.petId), params.start, params.end)
         .then((result) => {
           if (active) {
@@ -51,12 +53,12 @@ function RecordsContent() {
     return () => {
       active = false;
     };
-  }, [params.petId, params.start, params.end]);
+  }, [demo, params.petId, params.start, params.end]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
   const [period, setPeriod] = useState<ObservationPeriod>('day');
-  const { dashboard, observations, busy, error, reload } = useObservations(period);
+  const { dashboard, observations, busy, error, reload } = useObservations(period, true, true);
   const [refreshing, setRefreshing] = useState(false);
   const pet = dashboard?.pet ?? null;
   const summary = observations?.summary;
@@ -112,11 +114,11 @@ function RecordsContent() {
       >
         <View style={styles.heading}>
           <ThemedText type="small" themeColor="textSecondary">
-            只汇总项圈实际观测到的数据
+            {demo ? '演示模式 · 模拟记录' : '只汇总项圈实际观测到的数据'}
           </ThemedText>
         </View>
 
-        {selected ? (
+        {!demo && selected ? (
           <View style={[styles.card, { backgroundColor: theme.backgroundElement, gap: 8 }]}>
             <View style={{ flexDirection: 'row', gap: 20 }}>
               {(['segment', 'day', 'week'] as const).map((level) => (
@@ -171,7 +173,7 @@ function RecordsContent() {
             </ThemedText>
           </View>
         ) : null}
-        {rangeError ? <ThemedText>{rangeError}</ThemedText> : null}
+        {!demo && rangeError ? <ThemedText>{rangeError}</ThemedText> : null}
         {error ? (
           <Pressable
             onPress={() => void reload()}
@@ -184,7 +186,7 @@ function RecordsContent() {
           </Pressable>
         ) : null}
 
-        {!user ? (
+        {!demo && !user ? (
           <EmptyCard
             title="登录后查看健康记录"
             detail="登录后可回顾宠物的健康趋势、活动和声音记录。"

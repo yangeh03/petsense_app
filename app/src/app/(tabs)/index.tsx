@@ -14,7 +14,7 @@ import { ExerciseDiaryEntry } from '@/components/dashboard/exercise-diary-entry'
 import { ActivityCard } from '@/components/dashboard/activity-card';
 import { NotificationBell } from '@/components/alerts/notification-bell';
 import { InboxPreviewCard } from '@/components/alerts/inbox-preview-card';
-import { PetHero } from '@/components/dashboard/pet-hero';
+import { DemoPetHero, PetHero } from '@/components/dashboard/pet-hero';
 import { PetStatusStrip } from '@/components/dashboard/pet-status-strip';
 import StatusBarScrim from '@/components/status-bar-scrim';
 import { VitalsCard } from '@/components/dashboard/vitals-card';
@@ -32,14 +32,14 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const { latest: live, displayState, isFresh, now, series } = useTelemetry();
+  const { latest: live, displayState, isFresh, now, series, demo } = useTelemetry();
   const {
     dashboard,
     observations: data,
     busy,
     error,
     reload,
-  } = useObservations('day', displayState !== 'replaying');
+  } = useObservations('day', displayState !== 'replaying', true);
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [mediaRefresh, setMediaRefresh] = useState(0);
   const pet = dashboard?.pet ?? null;
@@ -63,15 +63,17 @@ export default function DashboardScreen() {
   const summary = data?.summary;
   const hasCoverage = !!summary?.firstObservedAt;
   const online = !!matchingLive && current;
-  const statusLabel = replay
-    ? '正在回放实验数据'
-    : online
-      ? '项圈在线'
-      : current
-        ? `最近同步 ${clockTime(frame!.receivedAt)}`
-        : matchingSnapshot
-          ? `最近更新 ${clockTime(matchingSnapshot.receivedAt)}`
-          : '等待项圈数据';
+  const statusLabel = demo
+    ? '演示模式 · 项圈在线'
+    : replay
+      ? '正在回放实验数据'
+      : online
+        ? '项圈在线'
+        : current
+          ? `最近同步 ${clockTime(frame!.receivedAt)}`
+          : matchingSnapshot
+            ? `最近更新 ${clockTime(matchingSnapshot.receivedAt)}`
+            : '等待项圈数据';
   const format = (value: number | undefined, decimals = 0) =>
     value !== undefined && Number.isFinite(value) && value > 0 ? value.toFixed(decimals) : '—';
 
@@ -102,7 +104,13 @@ export default function DashboardScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               {new Date(now).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })}
             </ThemedText>
-            <NotificationBell />
+            {demo ? (
+              <ThemedText type="smallBold" themeColor="tintForeground">
+                演示模式
+              </ThemedText>
+            ) : (
+              <NotificationBell />
+            )}
           </View>
           <InboxPreviewCard petId={pet?.id} />
           <View style={styles.welcome}>
@@ -155,9 +163,9 @@ export default function DashboardScreen() {
                 </View>
               </View>
             </>
-          ) : authLoading || (user && !dashboard && busy) ? (
+          ) : !demo && (authLoading || (user && !dashboard && busy)) ? (
             <ActivityIndicator color={theme.tint} />
-          ) : !user ? (
+          ) : !demo && !user ? (
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText style={styles.sectionTitle}>从认识你的宠物开始</ThemedText>
               <Pressable
@@ -185,19 +193,23 @@ export default function DashboardScreen() {
             </View>
           ) : pet ? (
             <>
-              <PetHero
-                key={`${pet.id}:${pet.petgif_id ?? ''}:${pet.avatar_template_id ?? ''}`}
-                pet={pet}
-                petgif={dashboard?.petgif}
-                avatarTemplate={dashboard?.avatarTemplate}
-                frame={frame}
-                current={current}
-                statusLabel={
-                  !pet.device_id ? '等待绑定项圈' : frame ? '项圈暂未在线' : '等待首次观测'
-                }
-                refreshVersion={mediaRefresh}
-                onEdit={() => router.push('/pet')}
-              />
+              {demo ? (
+                <DemoPetHero frame={frame} />
+              ) : (
+                <PetHero
+                  key={`${pet.id}:${pet.petgif_id ?? ''}:${pet.avatar_template_id ?? ''}`}
+                  pet={pet}
+                  petgif={dashboard?.petgif}
+                  avatarTemplate={dashboard?.avatarTemplate}
+                  frame={frame}
+                  current={current}
+                  statusLabel={
+                    !pet.device_id ? '等待绑定项圈' : frame ? '项圈暂未在线' : '等待首次观测'
+                  }
+                  refreshVersion={mediaRefresh}
+                  onEdit={() => router.push('/pet')}
+                />
+              )}
               <PetStatusStrip
                 frame={frame}
                 current={current}
@@ -223,7 +235,7 @@ export default function DashboardScreen() {
                 hasCoverage={hasCoverage}
                 onPress={() => router.push('/records')}
               />
-              {user && (
+              {!demo && user && (
                 <ExerciseDiaryEntry
                   key={`${user.id}:${pet.id}`}
                   petId={pet.id}

@@ -15,8 +15,8 @@ export default function MonitorScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { latest, isFresh, now, displayState } = useTelemetry();
-  const { dashboard, observations, error, reload } = useObservations('day');
+  const { latest, isFresh, now, displayState, demo } = useTelemetry();
+  const { dashboard, observations, error, reload } = useObservations('day', true, true);
   const [more, setMore] = useState(false);
   const snapshot = observations?.latest
     ? parseTelemetryMessage(
@@ -56,7 +56,9 @@ export default function MonitorScreen() {
         </Pressable>
         <ThemedText style={styles.title}>项圈诊断</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          用于排查设备与识别结果；此页保留模型和传感器参数。
+          {demo
+            ? '演示模式 · 模拟项圈与传感器读数'
+            : '用于排查设备与识别结果；此页保留模型和传感器参数。'}
         </ThemedText>
         {error ? (
           <Pressable accessibilityRole="button" onPress={() => void reload()}>
@@ -68,7 +70,7 @@ export default function MonitorScreen() {
             type="smallBold"
             style={{ color: fresh ? theme.onlineForeground : theme.textSecondary }}
           >
-            {fresh ? '设备正在上报' : '当前没有新鲜数据'}
+            {demo ? '演示项圈在线' : fresh ? '设备正在上报' : '当前没有新鲜数据'}
           </ThemedText>
           <Row label="设备" value={device || '未绑定'} />
           <Row
@@ -111,9 +113,11 @@ export default function MonitorScreen() {
                   : unavailable
             }
           />
-          <ThemedText type="small" themeColor="textSecondary">
-            动作与声音由项圈模型推理，服务端只做存储与片段合并。没有上报时不推断状态。
-          </ThemedText>
+          {!demo && (
+            <ThemedText type="small" themeColor="textSecondary">
+              动作与声音由项圈模型推理，服务端只做存储与片段合并。没有上报时不推断状态。
+            </ThemedText>
+          )}
         </View>
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText style={styles.section}>体征传感器{fresh ? '' : ' · 最近记录'}</ThemedText>

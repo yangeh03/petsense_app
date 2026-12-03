@@ -18,6 +18,7 @@ const EDGE_ACTIONS: Record<string, PetActionKey> = {
   sitting: 'sit',
   'lying down': 'lie_down',
   walking: 'walk',
+  jumping: 'jump',
 };
 const confident = (value: number) => Number.isFinite(value) && value >= 0.6 && value <= 1;
 

@@ -5,6 +5,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { useDemoSession } from '@/hooks/use-demo-mode';
+import { demoFrame, demoSeries } from '@/services/demo-telemetry';
 import { telemetryService } from '@/services/telemetry-service';
 import type {
   SeriesPoint,
@@ -32,6 +34,7 @@ function pushPoint(
 }
 
 export function useTelemetry() {
+  const demo = useDemoSession();
   const [status, setStatus] = useState<TelemetryStatus>(() => telemetryService.getStatus());
   const [latest, setLatest] = useState<TelemetryFrame | null>(null);
   const [series, setSeries] = useState<TelemetrySeries>(EMPTY_SERIES);
@@ -89,5 +92,16 @@ export function useTelemetry() {
           ? 'offline'
           : status;
 
-  return { status, displayState, latest, series, isFresh, now };
+  if (demo) {
+    return {
+      status,
+      displayState: 'streaming' as const,
+      latest: demoFrame(demo.startedAt, demo.now),
+      series: demoSeries(demo.startedAt, demo.now),
+      isFresh: true,
+      now: demo.now,
+      demo: true,
+    };
+  }
+  return { status, displayState, latest, series, isFresh, now, demo: false };
 }
