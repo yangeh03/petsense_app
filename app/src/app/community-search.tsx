@@ -10,6 +10,7 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { searchCommunity } from '@/services/api';
 import type { FollowListUser, Post } from '@/types/social';
 
@@ -22,6 +23,7 @@ export default function CommunitySearchScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<Kind>('all');
@@ -80,7 +82,7 @@ export default function CommunitySearchScreen() {
         })
         .catch((exc) => {
           if (!controller.signal.aborted) {
-            setError(exc instanceof Error ? exc.message : '搜索失败，请重试');
+            setError(exc instanceof Error ? exc.message : t('搜索失败，请重试'));
             setLoadedKey(searchKey);
           }
         })
@@ -92,7 +94,7 @@ export default function CommunitySearchScreen() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [keyword, kind, searchKey, selectedPlace]);
+  }, [keyword, kind, searchKey, selectedPlace, t]);
 
   const saveSearch = (value: string) => {
     const next = [value, ...visibleRecent.filter((item) => item !== value)].slice(0, 8);
@@ -120,7 +122,7 @@ export default function CommunitySearchScreen() {
       setNextCursor(data.page.nextCursor);
       setError('');
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '更多结果加载失败');
+      setError(exc instanceof Error ? exc.message : t('更多结果加载失败'));
     } finally {
       setLoadingMore(false);
     }
@@ -152,7 +154,7 @@ export default function CommunitySearchScreen() {
               setSelectedPlace(null);
             }}
             autoFocus
-            placeholder="搜索帖子、宠友、地点"
+            placeholder={t('搜索帖子、宠友、地点')}
             placeholderTextColor={theme.textSecondary}
             style={[styles.input, { color: theme.text }]}
             returnKeyType="search"
@@ -166,7 +168,7 @@ export default function CommunitySearchScreen() {
                 setQuery('');
                 setSelectedPlace(null);
               }}
-              accessibilityLabel="清除搜索词"
+              accessibilityLabel={t('清除搜索词')}
             >
               <SymbolView
                 name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
@@ -175,9 +177,9 @@ export default function CommunitySearchScreen() {
               />
             </Pressable>
           )}
-          <Pressable onPress={() => router.back()} accessibilityLabel="取消搜索">
+          <Pressable onPress={() => router.back()} accessibilityLabel={t('取消搜索')}>
             <ThemedText type="small" style={{ color: theme.tintForeground }}>
-              取消
+              {t('取消')}
             </ThemedText>
           </Pressable>
         </View>
@@ -198,7 +200,7 @@ export default function CommunitySearchScreen() {
                 type="small"
                 style={{ color: item === kind ? theme.onTint : theme.textSecondary }}
               >
-                {{ all: '综合', posts: '帖子', users: '宠友', places: '地点' }[item]}
+                {{ all: t('综合'), posts: t('帖子'), users: t('宠友'), places: t('地点') }[item]}
               </ThemedText>
             </Pressable>
           ))}
@@ -206,7 +208,7 @@ export default function CommunitySearchScreen() {
         {keyword.length < 2 ? (
           <View style={styles.recent}>
             <ThemedText type="small" themeColor="textSecondary">
-              {keyword ? '再输入一个字开始搜索' : '最近搜索'}
+              {keyword ? t('再输入一个字开始搜索') : t('最近搜索')}
             </ThemedText>
             {!keyword &&
               visibleRecent.map((item) => (
@@ -220,10 +222,10 @@ export default function CommunitySearchScreen() {
                       setRecent(next);
                       void AsyncStorage.setItem(historyKey, JSON.stringify(next));
                     }}
-                    accessibilityLabel={`删除最近搜索 ${item}`}
+                    accessibilityLabel={t('删除最近搜索 {query}', { query: item })}
                   >
                     <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                      删除
+                      {t('删除')}
                     </ThemedText>
                   </Pressable>
                 </View>
@@ -237,7 +239,7 @@ export default function CommunitySearchScreen() {
           </ThemedText>
         ) : rows.length === 0 ? (
           <ThemedText type="small" themeColor="textSecondary">
-            没有找到相关内容
+            {t('没有找到相关内容')}
           </ThemedText>
         ) : (
           <FlatList
@@ -246,7 +248,7 @@ export default function CommunitySearchScreen() {
               nextCursor ? (
                 <Pressable onPress={() => void loadMore()}>
                   <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                    {loadingMore ? '加载中…' : '加载更多结果'}
+                    {loadingMore ? t('加载中…') : t('加载更多结果')}
                   </ThemedText>
                 </Pressable>
               ) : undefined
@@ -270,11 +272,16 @@ export default function CommunitySearchScreen() {
                     }}
                     style={[styles.row, { borderColor: theme.backgroundSelected }]}
                     accessibilityRole="button"
-                    accessibilityLabel={`${item.value.display_name} 的帖子：${item.value.caption || '图片动态'}`}
+                    accessibilityLabel={t('{name} 的帖子：{caption}', {
+                      name: item.value.display_name,
+                      caption: item.value.caption || t('图片动态'),
+                    })}
                   >
-                    <ThemedText type="smallBold">{item.value.display_name} · 帖子</ThemedText>
+                    <ThemedText type="smallBold">
+                      {item.value.display_name} · {t('帖子@单项')}
+                    </ThemedText>
                     <ThemedText type="small" numberOfLines={2}>
-                      {item.value.caption || '图片动态'}
+                      {item.value.caption || t('图片动态')}
                     </ThemedText>
                   </Pressable>
                 );
@@ -287,7 +294,7 @@ export default function CommunitySearchScreen() {
                     }}
                     style={[styles.row, { borderColor: theme.backgroundSelected }]}
                     accessibilityRole="button"
-                    accessibilityLabel={`查看 ${item.value.display_name} 的主页`}
+                    accessibilityLabel={t('查看 {name} 的主页', { name: item.value.display_name })}
                   >
                     <ThemedText type="smallBold">
                       {item.value.avatar_emoji} {item.value.display_name}
@@ -304,7 +311,10 @@ export default function CommunitySearchScreen() {
                   }}
                   style={[styles.row, { borderColor: theme.backgroundSelected }]}
                   accessibilityRole="button"
-                  accessibilityLabel={`地点 ${item.value.name}，${item.value.postsCount} 条相关帖子`}
+                  accessibilityLabel={t('地点 {place}，{count} 条相关帖子', {
+                    place: item.value.name,
+                    count: item.value.postsCount,
+                  })}
                 >
                   <View style={styles.placeTitle}>
                     <SymbolView
@@ -315,7 +325,7 @@ export default function CommunitySearchScreen() {
                     <ThemedText type="smallBold">{item.value.name}</ThemedText>
                   </View>
                   <ThemedText type="small" themeColor="textSecondary">
-                    {item.value.postsCount} 条相关帖子
+                    {t('{count} 条相关帖子', { count: item.value.postsCount })}
                   </ThemedText>
                 </Pressable>
               );

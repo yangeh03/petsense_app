@@ -1,0 +1,34 @@
+{
+  "entries": [
+    {
+      "file": "src/components/language-switch.tsx",
+      "literal": "中文",
+      "reason": "语言名按各自语言显示，不随当前界面语言翻译"
+    },
+    {
+      "file": "src/constants/tab-navigation.ts",
+      "literal": "今日",
+      "reason": "Tab 标签存的是中文 key，渲染时由 app-tabs 的 t(tab.label) 翻译"
+    },
+    {
+      "file": "src/constants/tab-navigation.ts",
+      "literal": "位置",
+      "reason": "Tab 标签存的是中文 key，渲染时由 app-tabs 的 t(tab.label) 翻译"
+    },
+    {
+      "file": "src/constants/tab-navigation.ts",
+      "literal": "伙伴",
+      "reason": "Tab 标签存的是中文 key，渲染时由 app-tabs 的 t(tab.label) 翻译"
+    },
+    {
+      "file": "src/constants/tab-navigation.ts",
+      "literal": "社区",
+      "reason": "Tab 标签存的是中文 key，渲染时由 app-tabs 的 t(tab.label) 翻译"
+    },
+    {
+      "file": "src/constants/tab-navigation.ts",
+      "literal": "我的",
+      "reason": "Tab 标签存的是中文 key，渲染时由 app-tabs 的 t(tab.label) 翻译"
+    }
+  ]
+}

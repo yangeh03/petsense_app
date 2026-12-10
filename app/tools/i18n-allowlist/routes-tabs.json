@@ -1,0 +1,94 @@
+{
+  "entries": [
+    {
+      "file": "src/app/(tabs)/agent.tsx",
+      "literal": "它昨天走动多吗？",
+      "reason": "快捷建议的提示词：显示层用 t(idea.text) 翻译，点按后发给服务端的正文保持中文"
+    },
+    {
+      "file": "src/app/(tabs)/agent.tsx",
+      "literal": "打个招呼",
+      "reason": "快捷建议的提示词：显示层用 t(idea.text) 翻译，点按后发给服务端的正文保持中文"
+    },
+    {
+      "file": "src/app/(tabs)/agent.tsx",
+      "literal": "为什么提醒我？",
+      "reason": "写进聊天输入框、随消息发给服务端的正文，不翻译"
+    },
+    {
+      "file": "src/app/(tabs)/agent.tsx",
+      "literal": "你好呀！",
+      "reason": "写进聊天输入框、随消息发给服务端的正文，不翻译"
+    },
+    {
+      "file": "src/app/(tabs)/agent.tsx",
+      "literal": "不存在",
+      "reason": "服务端下发错误文案里的关键字，只用于判断是否回到最近的会话"
+    },
+    {
+      "file": "src/app/(tabs)/tracking.tsx",
+      "literal": "请先绑定项圈",
+      "reason": "服务层 gpsView 的状态码常量，用于分支判断，不翻译"
+    },
+    {
+      "file": "src/app/(tabs)/tracking.tsx",
+      "literal": "GPS 定位已过期",
+      "reason": "服务层 gpsView 的状态码常量，用于分支判断，不翻译"
+    },
+    {
+      "file": "src/app/(tabs)/tracking.tsx",
+      "literal": "室内",
+      "reason": "分段控件存的是中文 key，渲染时用 t(item.label) 翻译"
+    },
+    {
+      "file": "src/app/(tabs)/tracking.tsx",
+      "literal": "室外",
+      "reason": "分段控件存的是中文 key，渲染时用 t(item.label) 翻译"
+    },
+    {
+      "file": "src/app/create.tsx",
+      "literal": "日记海报不可用",
+      "reason": "开发期抛出的异常信息，只用于判断流程，不作为界面文案"
+    },
+    {
+      "file": "src/app/create.tsx",
+      "literal": "草稿目录不可用",
+      "reason": "开发期抛出的异常信息，只用于判断流程，不作为界面文案"
+    },
+    {
+      "file": "src/app/setup.tsx",
+      "literal": "狗狗",
+      "reason": "物种枚举存的是中文 key，渲染时用 t(item.label) 翻译"
+    },
+    {
+      "file": "src/app/setup.tsx",
+      "literal": "猫咪",
+      "reason": "物种枚举存的是中文 key，渲染时用 t(item.label) 翻译"
+    },
+    {
+      "file": "src/app/setup.tsx",
+      "literal": "兔子",
+      "reason": "物种枚举存的是中文 key，渲染时用 t(item.label) 翻译"
+    },
+    {
+      "file": "src/app/setup.tsx",
+      "literal": "宠物档案@step",
+      "reason": "步骤条存的是中文 key，渲染时用 t(label) 翻译"
+    },
+    {
+      "file": "src/app/setup.tsx",
+      "literal": "绑定项圈",
+      "reason": "步骤条存的是中文 key，渲染时用 t(label) 翻译"
+    },
+    {
+      "file": "src/app/setup.tsx",
+      "literal": "开始记录",
+      "reason": "步骤条存的是中文 key，渲染时用 t(label) 翻译"
+    },
+    {
+      "file": "src/app/(tabs)/tracking.tsx",
+      "literal": "演示户型",
+      "reason": "演示地图名，渲染处由 t(地图名) 翻译"
+    }
+  ]
+}

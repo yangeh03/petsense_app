@@ -5,6 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
 import { DeviceCard } from '@/components/device-card';
+import { LanguageSwitch } from '@/components/language-switch';
 import StatusBarScrim from '@/components/status-bar-scrim';
 import { FollowListModal } from '@/components/social/follow-list-modal';
 import {
@@ -25,6 +26,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useDemoMode } from '@/hooks/use-demo-mode';
 import { usePetChanges } from '@/hooks/use-pet-changes';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { absoluteUrl, fetchUserProfile } from '@/services/api';
 import type { UserProfile } from '@/types/social';
 import { speciesLabel } from '@/services/pet-profile';
@@ -34,6 +36,7 @@ export default function ProfileScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user, loading, logout } = useAuth();
   const { enabled: demoEnabled } = useDemoMode();
   const [loadedProfile, setProfile] = useState<UserProfile | null>(null);
@@ -51,9 +54,9 @@ export default function ProfileScreen() {
       setProfile(data.profile);
       setProfileError('');
     } catch {
-      if (current === sequence.current) setProfileError('宠物资料加载失败，点击重试');
+      if (current === sequence.current) setProfileError(t('宠物资料加载失败，点击重试'));
     }
-  }, [user]);
+  }, [user, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -66,10 +69,10 @@ export default function ProfileScreen() {
   usePetChanges(load);
 
   const confirmLogout = () => {
-    Alert.alert('退出登录', '确定要退出当前账号吗？', [
-      { text: '取消', style: 'cancel' },
+    Alert.alert(t('退出登录'), t('确定要退出当前账号吗？'), [
+      { text: t('取消'), style: 'cancel' },
       {
-        text: '退出',
+        text: t('退出'),
         style: 'destructive',
         onPress: () => void logout().then(() => setProfile(null)),
       },
@@ -88,12 +91,12 @@ export default function ProfileScreen() {
     return (
       <ScrollView style={[styles.scrollView, { backgroundColor: theme.background }]}>
         <ThemedView style={[styles.centerWrap, { paddingTop: insets.top + Spacing.four }]}>
-          <ThemedText type="subtitle">我的</ThemedText>
+          <ThemedText type="subtitle">{t('我的')}</ThemedText>
           <ThemedView type="backgroundElement" style={styles.guestCard}>
             <ThemedText style={styles.guestEmoji}>🐾</ThemedText>
-            <ThemedText type="smallBold">登录 PetSense</ThemedText>
+            <ThemedText type="smallBold">{t('登录 PetSense')}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary" style={styles.guestText}>
-              登录后可以添加宠物、发帖和别的宠物家长互动
+              {t('登录后可以添加宠物、发帖和别的宠物家长互动')}
             </ThemedText>
             <Pressable
               onPress={() => router.push('/login')}
@@ -104,9 +107,16 @@ export default function ProfileScreen() {
               ]}
             >
               <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                去登录 / 注册
+                {t('去登录 / 注册')}
               </ThemedText>
             </Pressable>
+            {/* 未登录也要能切语言：默认英文，读不懂登录页时先切回中文。 */}
+            <View style={styles.guestLanguage}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('语言')}
+              </ThemedText>
+              <LanguageSwitch />
+            </View>
           </ThemedView>
           <DemoModeCard />
         </ThemedView>
@@ -146,20 +156,20 @@ export default function ProfileScreen() {
             </View>
             <Pressable
               onPress={() => router.push('/profile-edit')}
-              accessibilityLabel="编辑公开资料"
+              accessibilityLabel={t('编辑公开资料')}
             >
               <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                编辑
+                {t('编辑')}
               </ThemedText>
             </Pressable>
             <Pressable
               onPress={confirmLogout}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="退出登录"
+              accessibilityLabel={t('退出登录')}
             >
               <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                退出
+                {t('退出')}
               </ThemedText>
             </Pressable>
           </ThemedView>
@@ -168,28 +178,28 @@ export default function ProfileScreen() {
           <ThemedView type="backgroundElement" style={styles.statsRow}>
             <StatCell
               value={profile?.posts_count ?? 0}
-              label="帖子"
+              label={t('帖子')}
               onPress={() => router.push(`/user?id=${user.id}`)}
             />
             <StatCell
               value={profile?.followers ?? 0}
-              label="粉丝"
+              label={t('粉丝')}
               onPress={() => setFollowKind('followers')}
             />
             <StatCell
               value={profile?.following ?? 0}
-              label="关注"
+              label={t('关注')}
               onPress={() => setFollowKind('following')}
             />
           </ThemedView>
 
           {/* 新用户先看到宠物档案，再看到项圈和社区功能。 */}
           <View style={styles.sectionHeader}>
-            <ThemedText type="smallBold">宠物档案</ThemedText>
+            <ThemedText type="smallBold">{t('宠物档案')}</ThemedText>
             {profile && profile.pets.length === 0 && (
               <Pressable onPress={() => router.push('/setup')}>
                 <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                  添加宠物
+                  {t('添加宠物')}
                 </ThemedText>
               </Pressable>
             )}
@@ -206,7 +216,7 @@ export default function ProfileScreen() {
             <Pressable
               key={pet.id}
               accessibilityRole="button"
-              accessibilityLabel={`管理 ${pet.name} 的宠物资料`}
+              accessibilityLabel={t('管理 {name} 的宠物资料', { name: pet.name })}
               onPress={() => router.push('/pet')}
             >
               <ThemedView type="backgroundElement" style={styles.petCard}>
@@ -226,10 +236,10 @@ export default function ProfileScreen() {
                     {pet.name}
                   </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
-                    {speciesLabel(pet.species)} · {pet.breed || '品种未填写'}
+                    {speciesLabel(pet.species)} · {pet.breed || t('品种未填写')}
                   </ThemedText>
                   <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                    查看与编辑资料
+                    {t('查看与编辑资料')}
                   </ThemedText>
                 </View>
                 {pet.batteryPercent != null ? (
@@ -255,12 +265,12 @@ export default function ProfileScreen() {
           ))}
 
           <View style={styles.sectionHeader}>
-            <ThemedText type="smallBold">项圈与连接</ThemedText>
+            <ThemedText type="smallBold">{t('项圈与连接')}</ThemedText>
           </View>
           {demoEnabled ? (
             <Pressable onPress={() => router.push('/monitor')} accessibilityRole="button">
               <ThemedView type="backgroundElement" style={styles.menuRow}>
-                <ThemedText style={styles.menuLabel}>演示项圈 · 在线</ThemedText>
+                <ThemedText style={styles.menuLabel}>{t('演示项圈 · 在线')}</ThemedText>
                 <AppIcon name="chevron-right" size={14} color={theme.textSecondary} />
               </ThemedView>
             </Pressable>
@@ -270,7 +280,7 @@ export default function ProfileScreen() {
           <DemoModeCard />
 
           <View style={styles.sectionHeader}>
-            <ThemedText type="smallBold">伙伴</ThemedText>
+            <ThemedText type="smallBold">{t('伙伴')}</ThemedText>
           </View>
           <Pressable onPress={() => router.push('/assistant-settings')} accessibilityRole="button">
             <ThemedView type="backgroundElement" style={styles.menuRow}>
@@ -280,7 +290,7 @@ export default function ProfileScreen() {
                 tintColor={theme.tint}
               />
               <ThemedText type="default" style={styles.menuLabel}>
-                助手设定
+                {t('助手设定')}
               </ThemedText>
               <AppIcon name="chevron-right" size={14} color={theme.textSecondary} />
             </ThemedView>
@@ -300,14 +310,14 @@ export default function ProfileScreen() {
                 tintColor={theme.tint}
               />
               <ThemedText type="default" style={styles.menuLabel}>
-                通知推送
+                {t('通知推送')}
               </ThemedText>
               <AppIcon name="chevron-right" size={14} color={theme.textSecondary} />
             </ThemedView>
           </Pressable>
 
           <View style={styles.sectionHeader}>
-            <ThemedText type="smallBold">社区与内容</ThemedText>
+            <ThemedText type="smallBold">{t('社区与内容')}</ThemedText>
           </View>
           <Pressable onPress={() => router.push('/social-inbox')} accessibilityRole="button">
             <ThemedView type="backgroundElement" style={styles.menuRow}>
@@ -317,7 +327,7 @@ export default function ProfileScreen() {
                 tintColor={theme.tint}
               />
               <ThemedText type="default" style={styles.menuLabel}>
-                互动通知
+                {t('互动通知')}
               </ThemedText>
               <AppIcon name="chevron-right" size={14} color={theme.textSecondary} />
             </ThemedView>
@@ -330,20 +340,35 @@ export default function ProfileScreen() {
                 tintColor={theme.tint}
               />
               <ThemedText type="default" style={styles.menuLabel}>
-                我的收藏
+                {t('我的收藏')}
               </ThemedText>
               <AppIcon name="chevron-right" size={14} color={theme.textSecondary} />
             </ThemedView>
           </Pressable>
 
           <View style={styles.sectionHeader}>
-            <ThemedText type="smallBold">实验与高级</ThemedText>
+            <ThemedText type="smallBold">{t('设置')}</ThemedText>
+          </View>
+          <ThemedView type="backgroundElement" style={styles.menuRow}>
+            <SymbolView
+              name={{ ios: 'globe', android: 'language', web: 'language' }}
+              size={20}
+              tintColor={theme.tint}
+            />
+            <ThemedText type="default" style={styles.menuLabel}>
+              {t('语言')}
+            </ThemedText>
+            <LanguageSwitch />
+          </ThemedView>
+
+          <View style={styles.sectionHeader}>
+            <ThemedText type="smallBold">{t('实验与高级')}</ThemedText>
           </View>
           <Pressable onPress={() => router.push('/collect')} accessibilityRole="button">
             <ThemedView type="backgroundElement" style={styles.menuRow}>
               <AppIcon name="video-outline" size={20} color={theme.tint} />
               <ThemedText type="default" style={styles.menuLabel}>
-                录像标注与校准
+                {t('录像标注与校准')}
               </ThemedText>
               <AppIcon name="chevron-right" size={14} color={theme.textSecondary} />
             </ThemedView>
@@ -361,7 +386,7 @@ export default function ProfileScreen() {
             <ThemedView type="backgroundElement" style={styles.menuRow}>
               <AppIcon name="heart-pulse" size={20} color={theme.tint} />
               <ThemedText type="default" style={styles.menuLabel}>
-                设备诊断（高级）
+                {t('设备诊断（高级）')}
               </ThemedText>
               <AppIcon name="chevron-right" size={14} color={theme.textSecondary} />
             </ThemedView>
@@ -375,17 +400,20 @@ export default function ProfileScreen() {
 
 function DemoModeCard() {
   const { enabled, setEnabled } = useDemoMode();
+  const { t } = useTranslation();
   const theme = useTheme();
   return (
     <ThemedView type="backgroundElement" style={[styles.menuRow, styles.demoRow]}>
       <View style={styles.menuLabel}>
-        <ThemedText type="smallBold">演示模式</ThemedText>
+        <ThemedText type="smallBold">{t('演示模式')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {enabled ? '已开启，前往「今日」观看 Marni 的动作' : '用模拟项圈体验动作识别与健康监测'}
+          {enabled
+            ? t('已开启，前往「今日」观看 Marni 的动作')
+            : t('用模拟项圈体验动作识别与健康监测')}
         </ThemedText>
       </View>
       <Switch
-        accessibilityLabel="演示模式"
+        accessibilityLabel={t('演示模式')}
         value={enabled}
         onValueChange={setEnabled}
         trackColor={{ true: theme.tint }}
@@ -444,6 +472,12 @@ const styles = StyleSheet.create({
   // 行高留出 emoji 字形的高度，否则爪印顶部会被行框裁掉
   guestEmoji: { fontSize: 42, lineHeight: 58 },
   guestText: { textAlign: 'center' },
+  guestLanguage: {
+    marginTop: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
   primaryButton: {
     marginTop: Spacing.two,
     borderRadius: 16,

@@ -18,6 +18,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import {
   deleteStory,
   fetchStoryViewers,
@@ -32,6 +33,7 @@ export default function StoryScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const params = useLocalSearchParams<{ userId: string }>();
   const userId = Number(params.userId);
@@ -89,7 +91,7 @@ export default function StoryScreen() {
           setStories([]);
           setViewers(null);
           setLoadedFor(viewerKey);
-          setError(exc instanceof Error ? exc.message : '故事加载失败');
+          setError(exc instanceof Error ? exc.message : t('故事加载失败'));
         }
       })
       .finally(() => {
@@ -98,7 +100,7 @@ export default function StoryScreen() {
     return () => {
       active = false;
     };
-  }, [userId, invalidUserId, viewerKey]);
+  }, [userId, invalidUserId, viewerKey, t]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) =>
@@ -144,10 +146,10 @@ export default function StoryScreen() {
 
   const removeStory = () => {
     if (!story) return;
-    Alert.alert('删除故事？', '删除后无法恢复。', [
-      { text: '取消', style: 'cancel' },
+    Alert.alert(t('删除故事？'), t('删除后无法恢复。'), [
+      { text: t('取消'), style: 'cancel' },
       {
-        text: '删除',
+        text: t('删除'),
         style: 'destructive',
         onPress: () => {
           void deleteStory(story.id)
@@ -157,7 +159,7 @@ export default function StoryScreen() {
               if (!next.length) router.back();
               else showStory(Math.min(index, next.length - 1));
             })
-            .catch((exc) => setError(exc instanceof Error ? exc.message : '删除失败'));
+            .catch((exc) => setError(exc instanceof Error ? exc.message : t('删除失败')));
         },
       },
     ]);
@@ -170,7 +172,7 @@ export default function StoryScreen() {
       const result = await fetchStoryViewers(story.id);
       if (activeViewerKey.current === requestKey) setViewers(result.viewers);
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '查看者加载失败');
+      setError(exc instanceof Error ? exc.message : t('查看者加载失败'));
     }
   };
 
@@ -187,17 +189,17 @@ export default function StoryScreen() {
     >
       {invalidUserId ? (
         <ThemedText type="small" style={styles.empty}>
-          故事链接无效
+          {t('故事链接无效')}
         </ThemedText>
       ) : loading || loadedFor !== viewerKey ? (
         <ActivityIndicator color={theme.tint} />
       ) : !story ? (
         <Pressable onPress={() => router.back()} style={styles.empty}>
           <ThemedText type="small" themeColor="textSecondary">
-            {error || '故事已过期或不可见'}
+            {error || t('故事已过期或不可见')}
           </ThemedText>
           <ThemedText type="small" style={{ color: theme.tintForeground }}>
-            返回社区
+            {t('返回社区')}
           </ThemedText>
         </Pressable>
       ) : (
@@ -226,7 +228,7 @@ export default function StoryScreen() {
                 {story.avatar_emoji} {story.display_name}
               </ThemedText>
             </Pressable>
-            <Pressable onPress={() => router.back()} accessibilityLabel="关闭故事">
+            <Pressable onPress={() => router.back()} accessibilityLabel={t('关闭故事')}>
               <SymbolView
                 name={{ ios: 'xmark', android: 'close', web: 'close' }}
                 size={24}
@@ -240,18 +242,18 @@ export default function StoryScreen() {
                 <>
                   <Pressable onPress={() => void openViewers()}>
                     <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                      查看者
+                      {t('查看者')}
                     </ThemedText>
                   </Pressable>
                   <Pressable onPress={removeStory}>
                     <ThemedText type="small" style={{ color: theme.danger }}>
-                      删除
+                      {t('删除')}
                     </ThemedText>
                   </Pressable>
                 </>
               ) : (
                 <ThemedText type="small" themeColor="textSecondary">
-                  正在发布…
+                  {t('正在发布…')}
                 </ThemedText>
               )}
             </View>
@@ -266,7 +268,7 @@ export default function StoryScreen() {
               onLoad={onLoaded}
               onError={() => {
                 setReady(false);
-                setError('图片加载失败，请检查网络后重试');
+                setError(t('图片加载失败，请检查网络后重试'));
               }}
             />
             <View style={styles.controls}>
@@ -302,7 +304,7 @@ export default function StoryScreen() {
       >
         <Pressable style={styles.viewersBackdrop} onPress={() => setViewers(null)}>
           <ThemedView style={[styles.viewersSheet, { backgroundColor: theme.background }]}>
-            <ThemedText type="smallBold">故事查看者</ThemedText>
+            <ThemedText type="smallBold">{t('故事查看者')}</ThemedText>
             {viewers?.length ? (
               viewers.map((item) => (
                 <ThemedText key={item.id} type="small">
@@ -311,7 +313,7 @@ export default function StoryScreen() {
               ))
             ) : (
               <ThemedText type="small" themeColor="textSecondary">
-                暂无查看者
+                {t('暂无查看者')}
               </ThemedText>
             )}
           </ThemedView>

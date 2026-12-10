@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 /**
  * AI 角色卡生成：上传宠物照片 → PetGIF 生成专属数字形象与角色卡 → 一键设为宠物头像。
@@ -36,6 +37,7 @@ export function CharacterCardModal({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const [image, setImage] = useState<{ uri: string; name: string; type: string } | null>(null);
   const [petgifId, setPetgifId] = useState<string | null>(null);
   const [cardUrl, setCardUrl] = useState<string | null>(null);
@@ -68,11 +70,11 @@ export function CharacterCardModal({
       setPetgifId(result.petgifId);
       if (result.characterCardUrl) setCardUrl(result.characterCardUrl);
     } catch {
-      Alert.alert('生成任务创建失败', '请稍后重试');
+      Alert.alert(t('生成任务创建失败'), t('请稍后重试'));
     } finally {
       setBusy(false);
     }
-  }, [image, petName]);
+  }, [image, petName, t]);
 
   const bind = async () => {
     if (!cardUrl || !petgifId) return;
@@ -84,7 +86,7 @@ export function CharacterCardModal({
       onBound();
       onClose();
     } catch {
-      Alert.alert('设置失败', '请稍后重试');
+      Alert.alert(t('设置失败'), t('请稍后重试'));
     } finally {
       setBusy(false);
     }
@@ -100,9 +102,9 @@ export function CharacterCardModal({
       >
         <View style={styles.header}>
           <ThemedText type="subtitle" style={styles.title}>
-            AI 角色卡 · {petName}
+            {t('AI 角色卡 · {name}', { name: petName })}
           </ThemedText>
-          <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="关闭">
+          <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={t('关闭')}>
             <SymbolView
               name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
               size={26}
@@ -115,7 +117,7 @@ export function CharacterCardModal({
           contentContainerStyle={[styles.form, { paddingBottom: insets.bottom + Spacing.five }]}
         >
           <ThemedText type="small" themeColor="textSecondary" style={styles.guide}>
-            上传一张{petName}的清晰照片，AI 会生成专属数字形象与角色卡
+            {t('上传一张{name}的清晰照片，AI 会生成专属数字形象与角色卡', { name: petName })}
           </ThemedText>
 
           {image ? (
@@ -125,7 +127,7 @@ export function CharacterCardModal({
                 <View style={styles.cardWrap}>
                   <Image source={{ uri: cardUrl }} style={styles.previewImage} contentFit="cover" />
                   <ThemedText type="smallBold" style={styles.cardBadge}>
-                    角色卡已生成
+                    {t('角色卡已生成')}
                   </ThemedText>
                 </View>
               )}
@@ -145,7 +147,7 @@ export function CharacterCardModal({
                 <ActivityIndicator color={theme.onTint} />
               ) : (
                 <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                  ✨ 开始生成
+                  ✨ {t('开始生成')}
                 </ThemedText>
               )}
             </Pressable>
@@ -165,7 +167,7 @@ export function CharacterCardModal({
                 tintColor={theme.textSecondary}
               />
               <ThemedText type="small" themeColor="textSecondary">
-                选择宠物照片
+                {t('选择宠物照片')}
               </ThemedText>
             </Pressable>
           )}
@@ -174,7 +176,7 @@ export function CharacterCardModal({
             <View style={styles.progress}>
               <ActivityIndicator color={theme.tint} />
               <ThemedText type="small" themeColor="textSecondary">
-                AI 生成中（约 1–2 分钟）…
+                {t('AI 生成中（约 1–2 分钟）…')}
               </ThemedText>
             </View>
           )}
@@ -190,7 +192,7 @@ export function CharacterCardModal({
               ]}
             >
               <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                设为 {petName} 的形象
+                {t('设为 {name} 的形象', { name: petName })}
               </ThemedText>
             </Pressable>
           )}

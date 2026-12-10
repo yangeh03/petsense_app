@@ -1,0 +1,9 @@
+{
+  "entries": [
+    {
+      "file": "src/app/exercise-diary.tsx",
+      "literal": "PetSense-运动日记.png",
+      "reason": "下载文件名（给用户保存到本地的海报文件名），不是界面文案"
+    }
+  ]
+}

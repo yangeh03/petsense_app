@@ -9,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { fetchBookmarks, setBookmark } from '@/services/api';
 import type { Post } from '@/types/social';
 
@@ -16,6 +17,7 @@ export default function BookmarksScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const viewerId = user?.id ?? 0;
   const [posts, setPosts] = useState<Post[]>([]);
@@ -45,11 +47,11 @@ export default function BookmarksScreen() {
       if (current !== sequence.current) return;
       setLoadedFor(viewerId);
       setPosts([]);
-      setError(exc instanceof Error ? exc.message : '收藏加载失败，请重试');
+      setError(exc instanceof Error ? exc.message : t('收藏加载失败，请重试'));
     } finally {
       if (current === sequence.current) setLoading(false);
     }
-  }, [user, viewerId]);
+  }, [user, viewerId, t]);
   useFocusEffect(
     useCallback(() => {
       void load();
@@ -68,7 +70,7 @@ export default function BookmarksScreen() {
       setCursor(data.page.nextCursor);
       setError('');
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '更多收藏加载失败');
+      setError(exc instanceof Error ? exc.message : t('更多收藏加载失败'));
     } finally {
       setLoading(false);
     }
@@ -79,7 +81,7 @@ export default function BookmarksScreen() {
       await setBookmark(postId, false);
       setPosts((current) => current.filter((item) => item.id !== postId));
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '取消收藏失败，请重试');
+      setError(exc instanceof Error ? exc.message : t('取消收藏失败，请重试'));
     }
   };
 
@@ -87,20 +89,20 @@ export default function BookmarksScreen() {
     <ThemedView style={[styles.screen, { paddingTop: insets.top + Spacing.two }]}>
       <View style={styles.content}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} accessibilityLabel="返回我的">
+          <Pressable onPress={() => router.back()} accessibilityLabel={t('返回我的')}>
             <SymbolView
               name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
               size={24}
               tintColor={theme.tint}
             />
           </Pressable>
-          <ThemedText type="subtitle">我的收藏</ThemedText>
+          <ThemedText type="subtitle">{t('我的收藏')}</ThemedText>
           <View style={styles.spacer} />
         </View>
         {!!error && (
           <Pressable onPress={() => void load()}>
             <ThemedText type="small" style={{ color: theme.danger }}>
-              {error} · 点击重试
+              {error} · {t('点击重试')}
             </ThemedText>
           </Pressable>
         )}
@@ -111,7 +113,7 @@ export default function BookmarksScreen() {
           ListEmptyComponent={
             !loading && !error ? (
               <ThemedText type="small" themeColor="textSecondary">
-                还没有收藏的帖子
+                {t('还没有收藏的帖子')}
               </ThemedText>
             ) : undefined
           }
@@ -122,10 +124,10 @@ export default function BookmarksScreen() {
                   {item.avatar_emoji} {item.display_name}
                 </ThemedText>
                 <ThemedText type="small" numberOfLines={2}>
-                  {item.caption || '图片动态'}
+                  {item.caption || t('图片动态')}
                 </ThemedText>
               </Pressable>
-              <Pressable onPress={() => void remove(item.id)} accessibilityLabel="取消收藏">
+              <Pressable onPress={() => void remove(item.id)} accessibilityLabel={t('取消收藏')}>
                 <SymbolView
                   name={{ ios: 'bookmark.fill', android: 'bookmark', web: 'bookmark' }}
                   size={22}
@@ -138,7 +140,7 @@ export default function BookmarksScreen() {
             cursor ? (
               <Pressable onPress={() => void loadMore()}>
                 <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                  加载更多
+                  {t('加载更多')}
                 </ThemedText>
               </Pressable>
             ) : undefined

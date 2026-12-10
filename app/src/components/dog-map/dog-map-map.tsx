@@ -5,6 +5,7 @@ import { ThemedText } from '@/components/themed-text';
 import { GPS_TILE_URL } from '@/config';
 import { DOG_MAP } from '@/data/dog-map';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { dogMapDocument } from '@/services/dog-map-document';
 
 import { DogMapSurface } from './dog-map-surface';
@@ -25,6 +26,7 @@ export function DogMapMap({
   onDragging: (dragging: boolean) => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [attempt, setAttempt] = useState(0);
   const [resetRequest, setResetRequest] = useState(0);
   const [tileState, setTileState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -92,8 +94,8 @@ export function DogMapMap({
           {tileState === 'loading' && <ActivityIndicator color={theme.tint} />}
           <ThemedText type="small" themeColor="textSecondary">
             {tileState === 'error'
-              ? '底图暂时无法加载，列表仍可查看全部路段。'
-              : '正在加载评分地图…'}
+              ? t('底图暂时无法加载，列表仍可查看全部路段。')
+              : t('正在加载评分地图…')}
           </ThemedText>
           {tileState === 'error' && (
             <Pressable
@@ -104,7 +106,7 @@ export function DogMapMap({
               }}
             >
               <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                重试底图
+                {t('重试底图')}
               </ThemedText>
             </Pressable>
           )}
@@ -117,10 +119,10 @@ export function DogMapMap({
           onPress={() => setResetRequest(resetRequest + 1)}
         >
           <ThemedText type="small" themeColor="textSecondary">
-            已离开评分区域
+            {t('已离开评分区域')}
           </ThemedText>
           <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-            回到评分区域
+            {t('回到评分区域')}
           </ThemedText>
         </Pressable>
       )}

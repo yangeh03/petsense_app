@@ -15,6 +15,8 @@
  * 通过 DOM 能力检测区分运行时，不依赖 react-native 导入（保持可在 Node 中单测）。
  */
 
+import { t } from '@/i18n';
+
 export type UploadFile = {
   field: string;
   uri: string;
@@ -82,11 +84,11 @@ export function sendMultipart(
     }
     if (init.timeoutMs) xhr.timeout = init.timeoutMs;
     xhr.onload = () => resolve({ status: xhr.status, body: String(xhr.responseText ?? '') });
-    xhr.onerror = () => reject(new TypeError('网络连接失败，请检查网络后重试'));
-    xhr.ontimeout = () => reject(new Error('上传超时，请检查网络后重试'));
+    xhr.onerror = () => reject(new TypeError(t('网络连接失败，请检查网络后重试')));
+    xhr.ontimeout = () => reject(new Error(t('上传超时，请检查网络后重试')));
     if (init.signal) {
       if (init.signal.aborted) {
-        reject(new Error('已取消'));
+        reject(new Error(t('已取消')));
         return;
       }
       init.signal.addEventListener('abort', () => xhr.abort(), { once: true });

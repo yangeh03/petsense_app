@@ -16,6 +16,7 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { editPost, fetchPost } from '@/services/api';
 import type { Post } from '@/types/social';
 
@@ -23,6 +24,7 @@ export default function PostEditScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const viewerId = user?.id ?? 0;
   const params = useLocalSearchParams<{ id: string }>();
@@ -45,7 +47,7 @@ export default function PostEditScreen() {
         if (!data.post.isMine) {
           setOriginal(null);
           setLoadedFor(viewerId);
-          setError('只能编辑自己的帖子');
+          setError(t('只能编辑自己的帖子'));
           return;
         }
         setOriginal(data.post);
@@ -58,13 +60,13 @@ export default function PostEditScreen() {
         if (active) {
           setLoadedFor(viewerId);
           setOriginal(null);
-          setError(exc instanceof Error ? exc.message : '帖子加载失败');
+          setError(exc instanceof Error ? exc.message : t('帖子加载失败'));
         }
       });
     return () => {
       active = false;
     };
-  }, [id, viewerId]);
+  }, [id, viewerId, t]);
 
   const save = async () => {
     if (!original?.version || saving) return;
@@ -79,7 +81,7 @@ export default function PostEditScreen() {
       });
       router.back();
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '保存失败，请重试');
+      setError(exc instanceof Error ? exc.message : t('保存失败，请重试'));
     } finally {
       setSaving(false);
     }
@@ -89,14 +91,14 @@ export default function PostEditScreen() {
     <ThemedView style={[styles.screen, { paddingTop: insets.top + Spacing.two }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} accessibilityLabel="取消编辑">
+          <Pressable onPress={() => router.back()} accessibilityLabel={t('取消编辑')}>
             <SymbolView
               name={{ ios: 'xmark', android: 'close', web: 'close' }}
               size={24}
               tintColor={theme.tint}
             />
           </Pressable>
-          <ThemedText type="subtitle">编辑帖子</ThemedText>
+          <ThemedText type="subtitle">{t('编辑帖子')}</ThemedText>
           <View style={styles.spacer} />
         </View>
         {!original && !error ? <ActivityIndicator color={theme.tint} /> : null}
@@ -107,7 +109,7 @@ export default function PostEditScreen() {
               onChangeText={setCaption}
               multiline
               maxLength={500}
-              placeholder="帖子文案"
+              placeholder={t('帖子文案')}
               placeholderTextColor={theme.textSecondary}
               style={[styles.input, { color: theme.text, borderColor: theme.backgroundSelected }]}
             />
@@ -118,7 +120,7 @@ export default function PostEditScreen() {
               value={location}
               onChangeText={setLocation}
               maxLength={80}
-              placeholder="地点名称（选填）"
+              placeholder={t('地点名称（选填）')}
               placeholderTextColor={theme.textSecondary}
               style={[
                 styles.locationInput,
@@ -139,7 +141,7 @@ export default function PostEditScreen() {
                     type="smallBold"
                     style={{ color: audience === item ? theme.onTint : theme.text }}
                   >
-                    {item === 'public' ? '公开' : '仅粉丝可见'}
+                    {item === 'public' ? t('公开') : t('仅粉丝可见')}
                   </ThemedText>
                 </Pressable>
               ))}
@@ -155,7 +157,7 @@ export default function PostEditScreen() {
               style={[styles.save, { backgroundColor: theme.tint }]}
             >
               <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                {saving ? '保存中…' : '保存'}
+                {saving ? t('保存中…') : t('保存')}
               </ThemedText>
             </Pressable>
           </>

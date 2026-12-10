@@ -1,0 +1,9 @@
+{
+  "entries": [
+    {
+      "file": "src/app/collect.tsx",
+      "literal": "请先在“我的”页面绑定项圈",
+      "reason": "状态里存的是中文 key，渲染处由 t(message) 翻译；放在 effect 里调用 t() 会在切换语言时重跑 effect 并打断录制"
+    }
+  ]
+}

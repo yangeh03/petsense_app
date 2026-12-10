@@ -1,20 +1,32 @@
 import * as Crypto from 'expo-crypto';
 import * as FS from 'expo-file-system/legacy';
 import { API_BASE_URL } from '@/config';
+import { dateLocale, t } from '@/i18n';
 
 export const COLLECTION_URL = API_BASE_URL;
-export const EVENTS = [
-  ['01_standing', '站立'],
-  ['02_sitting', '坐下'],
-  ['03_resting', '趴下 / 休息'],
-  ['04_sleeping', '睡觉'],
-  ['05_walking', '走路'],
-  ['06_running', '跑步'],
-  ['07_eating', '吃东西'],
-  ['08_rolling', '打滚'],
-  ['09_toilet', '上厕所'],
-  ['10_jumping', '跳跃'],
-] as const;
+
+/**
+ * 录像事件标签：中文原文是翻译 key。
+ * 标签放在 getter 里，读取（列表渲染、当前事件回显）时才按当前语言取译文。
+ */
+function eventEntry(id: string, label: () => string): readonly [string, string] {
+  const entry: [string, string] = [id, ''];
+  Object.defineProperty(entry, 1, { get: label, enumerable: true, configurable: true });
+  return entry;
+}
+
+export const EVENTS: readonly (readonly [string, string])[] = [
+  eventEntry('01_standing', () => t('站立')),
+  eventEntry('02_sitting', () => t('坐下')),
+  eventEntry('03_resting', () => t('趴下 / 休息')),
+  eventEntry('04_sleeping', () => t('睡觉')),
+  eventEntry('05_walking', () => t('走路')),
+  eventEntry('06_running', () => t('跑步')),
+  eventEntry('07_eating', () => t('吃东西')),
+  eventEntry('08_rolling', () => t('打滚')),
+  eventEntry('09_toilet', () => t('上厕所')),
+  eventEntry('10_jumping', () => t('跳跃')),
+];
 export type Clock = { utcMs: number; monoMs: number; uncertaintyMs: number; measuredAt: string };
 export type Label = {
   event_id: string;
@@ -111,7 +123,7 @@ export function utcNow(clock: Clock, mono = performance.now()) {
   return clock.utcMs + mono - clock.monoMs;
 }
 export function bj(ms: number) {
-  return new Date(ms).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+  return new Date(ms).toLocaleString(dateLocale(), { timeZone: 'Asia/Shanghai', hour12: false });
 }
 export function newId(prefix: string) {
   return `${prefix}-${Crypto.randomUUID()}`;
@@ -162,14 +174,14 @@ export async function retainVideo(clip: Clip, temporary: string) {
   const uri = `${folder(clip.owner_id)}${clip.id}.mov`;
   await FS.copyAsync({ from: temporary, to: uri });
   const info = await FS.getInfoAsync(uri);
-  if (!info.exists || !info.size) throw new Error('本地视频保存失败');
+  if (!info.exists || !info.size) throw new Error(t('本地视频保存失败'));
   clip.uri = uri;
   clip.size = info.size;
   clip.state = 'pending';
   await saveClip(clip);
 }
 export async function uploadClip(token: string, clip: Clip, progress: (bytes: number) => void) {
-  if (!clip.uri || !clip.size) throw new Error('录像未完整保存，不能标记为上传成功');
+  if (!clip.uri || !clip.size) throw new Error(t('录像未完整保存，不能标记为上传成功'));
   await api(token, `/sessions/${clip.session_id}/videos`, {
     id: clip.id,
     event_id: clip.event_id,
@@ -181,7 +193,7 @@ export async function uploadClip(token: string, clip: Clip, progress: (bytes: nu
   const path = `/sessions/${clip.session_id}/videos/${clip.id}`;
   const status = await api<{ offset: number; complete: boolean }>(token, `${path}/upload`);
   let offset = status.offset;
-  if (offset > clip.size) throw new Error('云端视频大小与本地不符');
+  if (offset > clip.size) throw new Error(t('云端视频大小与本地不符'));
   while (!status.complete && offset < clip.size) {
     const length = Math.min(512 * 1024, clip.size - offset);
     const encoded = await FS.readAsStringAsync(clip.uri, {
@@ -211,8 +223,9 @@ export async function uploadClip(token: string, clip: Clip, progress: (bytes: nu
         },
       );
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? `上传失败 ${response.status}`);
-      if (result.offset !== offset + bytes.length) throw new Error('分片确认位置错误');
+      if (!response.ok)
+        throw new Error(result.error ?? t('上传失败 {status}', { status: response.status }));
+      if (result.offset !== offset + bytes.length) throw new Error(t('分片确认位置错误'));
       offset = result.offset;
       clip.uploadedBytes = offset;
       progress(offset);

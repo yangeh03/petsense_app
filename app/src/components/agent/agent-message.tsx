@@ -28,6 +28,7 @@ import { WebSourceCard } from '@/components/agent/web-source-card';
 import { ThemedText } from '@/components/themed-text';
 import { Shadows } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation, type TranslationParams } from '@/i18n';
 import {
   agentImageSource,
   fetchAgentObservation,
@@ -43,6 +44,8 @@ import type { AgentChangeEvidence } from '@/services/agent-change';
 import { canRetryMessages, hasMessages, placeholderRole } from '@/services/agent-chat-turns';
 import { careStatusLabel } from '@/services/care-labels';
 import { assistantDisplayName, useCompanionSettingsStore } from '@/stores/companion-settings';
+
+type Translate = (key: string, params?: TranslationParams) => string;
 
 type Props = {
   turn: AgentTurn;
@@ -61,23 +64,27 @@ type DatedSource = AgentWindowSource & { startAt: string; endAt: string };
 
 /** 展开详情的窗口级缓存：同一窗口多次展开不重复请求。 */
 const observationCache = new Map<string, AgentObservation>();
-const ACTION_LABELS: Record<string, string> = {
-  walking: '走动',
-  standing: '站立',
-  lying: '躺卧',
-  sitting: '坐',
-};
-const METRIC_LABELS: Record<string, string> = {
-  heartRate: '平均心率',
-  spo2: '平均血氧',
-  bodyTemp: '平均传感器温度',
-  envTemp: '平均环境温度',
-};
+
+function actionLabel(key: string, t: Translate): string {
+  if (key === 'walking') return t('走动');
+  if (key === 'standing') return t('站立');
+  if (key === 'lying') return t('躺卧');
+  if (key === 'sitting') return t('坐');
+  return key;
+}
+
+function metricLabel(key: string, t: Translate): string {
+  if (key === 'heartRate') return t('平均心率');
+  if (key === 'spo2') return t('平均血氧');
+  if (key === 'bodyTemp') return t('平均传感器温度');
+  if (key === 'envTemp') return t('平均环境温度');
+  return key;
+}
 
 const SH_TZ = 'Asia/Shanghai';
 
 function windowParts(iso: string) {
-  const parts = new Intl.DateTimeFormat('zh-CN', {
+  const parts = new Intl.DateTimeFormat(dateLocale(), {
     timeZone: SH_TZ,
     month: 'numeric',
     day: 'numeric',
@@ -90,36 +97,53 @@ function windowParts(iso: string) {
 }
 
 /** 来源卡窗口标签：全天/当日时段/跨天，按 Asia/Shanghai 展示（与记录页口径一致）。 */
-function formatWindow(startAt: string, endAt: string): string {
+function formatWindow(startAt: string, endAt: string, t: Translate): string {
   const start = windowParts(startAt);
   const end = windowParts(endAt);
   const sameDay = start.month === end.month && start.day === end.day;
   const midnightStart = start.hour === '00' && start.minute === '00';
   const midnightEnd = end.hour === '00' && end.minute === '00';
   if (!sameDay && midnightStart && midnightEnd) {
-    return `${start.month}月${start.day}日 全天`;
+    return t('{month}月{day}日 全天', { month: start.month, day: start.day });
   }
   if (sameDay) {
-    return `${start.month}月${start.day}日 ${start.hour}:${start.minute}–${end.hour}:${end.minute}`;
+    return t('{month}月{day}日 {start}–{end}', {
+      month: start.month,
+      day: start.day,
+      start: `${start.hour}:${start.minute}`,
+      end: `${end.hour}:${end.minute}`,
+    });
   }
   const startTime = midnightStart ? '' : ` ${start.hour}:${start.minute}`;
   const endTime = midnightEnd ? '' : ` ${end.hour}:${end.minute}`;
-  return `${start.month}月${start.day}日${startTime} – ${end.month}月${end.day}日${endTime}`;
+  return t('{startMonth}月{startDay}日{startTime} – {endMonth}月{endDay}日{endTime}', {
+    startMonth: start.month,
+    startDay: start.day,
+    startTime,
+    endMonth: end.month,
+    endDay: end.day,
+    endTime,
+  });
 }
 
 /** 来源卡摘要：覆盖时长与声音事件；无覆盖如实说明（缺数据不伪装成正常）。 */
-function sourceSummary(source: DatedSource): string {
+function sourceSummary(source: DatedSource, t: Translate): string {
   if (source.observedSeconds == null && source.soundEventCount == null) return '';
   const sounds = source.soundEventCount ?? 0;
   const minutes = Math.round((source.observedSeconds ?? 0) / 60);
   if (minutes === 0) {
-    return sounds > 0 ? `无姿态记录 · 声音事件 ${sounds} 次` : '这段时间没有观测数据';
+    return sounds > 0
+      ? t('无姿态记录 · 声音事件 {count} 次', { count: sounds })
+      : t('这段时间没有观测数据');
   }
+  const minutesPart = minutes % 60 ? t(' {minutes} 分', { minutes: minutes % 60 }) : '';
   const coverage =
     minutes >= 60
-      ? `${Math.floor(minutes / 60)} 小时${minutes % 60 ? ` ${minutes % 60} 分` : ''}`
-      : `${minutes} 分钟`;
-  return sounds > 0 ? `覆盖 ${coverage} · 声音事件 ${sounds} 次` : `覆盖 ${coverage}`;
+      ? t('{hours} 小时{minutes}', { hours: Math.floor(minutes / 60), minutes: minutesPart })
+      : t('{minutes} 分钟', { minutes });
+  return sounds > 0
+    ? t('覆盖 {coverage} · 声音事件 {count} 次', { coverage, count: sounds })
+    : t('覆盖 {coverage}', { coverage });
 }
 
 function isDatedSource(source: AgentSource): source is DatedSource {
@@ -147,13 +171,14 @@ function minutesOf(seconds: number | null | undefined): number {
 /** 来源卡：点击就地展开这段窗口的关键数据；「记录页」降级为上探日/周趋势的次级入口。 */
 function SourceCard({ source, petId }: { source: DatedSource; petId: number | null }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<AgentObservation | null>(null);
   const [failed, setFailed] = useState(false);
-  const label = formatWindow(source.startAt, source.endAt);
-  const summary = sourceSummary(source);
+  const label = formatWindow(source.startAt, source.endAt, t);
+  const summary = sourceSummary(source, t);
 
   const toggle = useCallback(async () => {
     const next = !expanded;
@@ -200,7 +225,10 @@ function SourceCard({ source, petId }: { source: DatedSource; petId: number | nu
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}${summary ? `，${summary}` : ''}，${expanded ? '收起数据' : '展开数据'}`}
+        accessibilityLabel={t('{label}，{action}', {
+          label: summary ? t('{label}，{summary}', { label, summary }) : label,
+          action: expanded ? t('收起数据') : t('展开数据'),
+        })}
         accessibilityState={{ expanded }}
         style={styles.sourceHeadButton}
         onPress={() => void toggle()}
@@ -238,38 +266,48 @@ function SourceCard({ source, petId }: { source: DatedSource; petId: number | nu
             <ActivityIndicator size="small" color={theme.tint} />
           ) : failed ? (
             <ThemedText type="small" themeColor="textSecondary">
-              这段数据暂时没取到，可以稍后再试或去记录页查看。
+              {t('这段数据暂时没取到，可以稍后再试或去记录页查看。')}
             </ThemedText>
           ) : detail ? (
             <>
               {minutesOf(detail.observedSeconds) > 0 ? (
                 <ThemedText type="small">
-                  已观测 {minutesOf(detail.observedSeconds)} 分钟
-                  {minutesOf(detail.actionObservedSeconds) > 0
-                    ? `，其中姿态判定 ${minutesOf(detail.actionObservedSeconds)} 分钟`
-                    : ''}
+                  {t('已观测 {minutes} 分钟{extra}', {
+                    minutes: minutesOf(detail.observedSeconds),
+                    extra:
+                      minutesOf(detail.actionObservedSeconds) > 0
+                        ? t('，其中姿态判定 {minutes} 分钟', {
+                            minutes: minutesOf(detail.actionObservedSeconds),
+                          })
+                        : '',
+                  })}
                 </ThemedText>
               ) : (
                 <ThemedText type="small" themeColor="textSecondary">
-                  这段时间没有观测数据。
+                  {t('这段时间没有观测数据。')}
                 </ThemedText>
               )}
               {actions.length ? (
                 <ThemedText type="small">
                   {actions
-                    .map(
-                      ([key, seconds]) => `${ACTION_LABELS[key] ?? key} ${minutesOf(seconds)} 分钟`,
+                    .map(([key, seconds]) =>
+                      t('{action} {minutes} 分钟', {
+                        action: actionLabel(key, t),
+                        minutes: minutesOf(seconds),
+                      }),
                     )
                     .join(' · ')}
                 </ThemedText>
               ) : null}
               {detail.soundEventCount > 0 ? (
-                <ThemedText type="small">声音事件 {detail.soundEventCount} 次</ThemedText>
+                <ThemedText type="small">
+                  {t('声音事件 {count} 次', { count: detail.soundEventCount })}
+                </ThemedText>
               ) : null}
               {metrics.length ? (
                 <ThemedText type="small" themeColor="textSecondary">
                   {metrics
-                    .map(([key, metric]) => `${METRIC_LABELS[key] ?? key} ${metric.avg}`)
+                    .map(([key, metric]) => `${metricLabel(key, t)} ${metric.avg}`)
                     .join(' · ')}
                 </ThemedText>
               ) : null}
@@ -277,7 +315,7 @@ function SourceCard({ source, petId }: { source: DatedSource; petId: number | nu
           ) : null}
           <Pressable accessibilityRole="link" onPress={openRecords} style={styles.sourceLink}>
             <ThemedText type="small" style={{ color: theme.tintForeground }}>
-              在记录页看日/周趋势
+              {t('在记录页看日/周趋势')}
             </ThemedText>
             <SymbolView
               name={{ ios: 'arrow.up.right', android: 'north_east', web: 'north_east' }}
@@ -304,11 +342,12 @@ function OwnerImage({
   onOpen: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   return (
     <Pressable
       accessibilityRole="imagebutton"
-      accessibilityLabel={failed ? '图片不可用' : label}
+      accessibilityLabel={failed ? t('图片不可用') : label}
       onPress={onOpen}
       style={[styles.ownerImage, style]}
     >
@@ -326,7 +365,7 @@ function OwnerImage({
             size={20}
           />
           <ThemedText type="small" themeColor="textSecondary">
-            图片不可用
+            {t('图片不可用')}
           </ThemedText>
         </View>
       ) : (
@@ -343,11 +382,11 @@ function OwnerImage({
 }
 
 /** W09 主动关怀卡：标题 + 状态 + 依据摘要 + 「为什么提醒我」追问（证据下钻走对话） */
-function careEvidenceLines(care: AgentCareInfo): string[] {
+function careEvidenceLines(care: AgentCareInfo, t: Translate): string[] {
   const lines: string[] = [];
   for (const entry of (care.evidence ?? []).slice(-2).reverse()) {
     const time = Number.isFinite(Date.parse(entry.at))
-      ? new Intl.DateTimeFormat('zh-CN', {
+      ? new Intl.DateTimeFormat(dateLocale(), {
           timeZone: SH_TZ,
           month: 'numeric',
           day: 'numeric',
@@ -357,9 +396,9 @@ function careEvidenceLines(care: AgentCareInfo): string[] {
         }).format(new Date(entry.at))
       : '';
     if (typeof entry.battery === 'number') {
-      lines.push(`${time} 电量 ${Math.round(entry.battery)}%`);
+      lines.push(t('{time} 电量 {battery}%', { time, battery: Math.round(entry.battery) }));
     } else if (entry.healthValid === false) {
-      lines.push(`${time} 读数无效`);
+      lines.push(t('{time} 读数无效', { time }));
     } else if (entry.note) {
       lines.push(`${time} ${entry.note}`.trim());
     }
@@ -370,10 +409,11 @@ function careEvidenceLines(care: AgentCareInfo): string[] {
 
 function CareCard({ care, onAskWhy }: { care: AgentCareInfo; onAskWhy?: () => void }) {
   const theme = useTheme();
-  const lines = careEvidenceLines(care);
+  const { t } = useTranslation();
+  const lines = careEvidenceLines(care, t);
   const windowLabel =
     care.windowStart && care.windowEnd
-      ? ` · ${formatWindow(care.windowStart, care.windowEnd)}`
+      ? ` · ${formatWindow(care.windowStart, care.windowEnd, t)}`
       : '';
   return (
     <View
@@ -389,7 +429,7 @@ function CareCard({ care, onAskWhy }: { care: AgentCareInfo; onAskWhy?: () => vo
           size={16}
         />
         <ThemedText type="smallBold" style={styles.careTitle}>
-          {care.title || '主动提醒'}
+          {care.title || t('主动提醒')}
         </ThemedText>
         {careStatusLabel(care.status) ? (
           <ThemedText type="small" themeColor="textSecondary">
@@ -400,13 +440,13 @@ function CareCard({ care, onAskWhy }: { care: AgentCareInfo; onAskWhy?: () => vo
       </View>
       {lines.map((line, index) => (
         <ThemedText key={`${index}-${line}`} type="small" themeColor="textSecondary">
-          依据 · {line}
+          {t('依据 · {line}', { line })}
         </ThemedText>
       ))}
       {onAskWhy ? (
         <Pressable accessibilityRole="button" style={styles.careWhy} onPress={onAskWhy}>
           <ThemedText type="small" style={{ color: theme.tintForeground }}>
-            为什么提醒我？
+            {t('为什么提醒我？')}
           </ThemedText>
         </Pressable>
       ) : null}
@@ -422,13 +462,19 @@ function OwnerImages({
   images: AgentImageMeta[];
   onOpen: (index: number) => void;
 }) {
+  const { t } = useTranslation();
   if (images.length === 1) {
     const meta = images[0];
     const ratio = meta.width && meta.height ? meta.width / meta.height : 1.25;
     const width = 232;
     const height = Math.max(96, Math.min(320, Math.round(width / ratio)));
     return (
-      <OwnerImage meta={meta} style={{ width, height }} label="查看图片" onOpen={() => onOpen(0)} />
+      <OwnerImage
+        meta={meta}
+        style={{ width, height }}
+        label={t('查看图片')}
+        onOpen={() => onOpen(0)}
+      />
     );
   }
   return (
@@ -438,7 +484,7 @@ function OwnerImages({
           key={meta.id}
           meta={meta}
           style={{ width: 104, height: 104 }}
-          label={`查看第 ${index + 1} 张图片`}
+          label={t('查看第 {index} 张图片', { index: index + 1 })}
           onOpen={() => onOpen(index)}
         />
       ))}
@@ -496,11 +542,14 @@ function ReplyRow({
   children: ReactNode;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   return (
     <View style={styles.replyRow}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={speaker === 'pet' ? `查看${name}的档案` : `查看${name}的设定`}
+        accessibilityLabel={
+          speaker === 'pet' ? t('查看{name}的档案', { name }) : t('查看{name}的设定', { name })
+        }
         onPress={onOpen}
         style={[
           styles.avatar,
@@ -547,6 +596,7 @@ function ReplyCards({
   petId: number | null;
   onAskWhy?: () => void;
 }) {
+  const { t } = useTranslation();
   const proposals = blocks.filter((block) => block.type === 'proposal');
   const actions = blocks.filter((block) => block.type === 'action');
   const taskResults = blocks.filter((block) => block.type === 'task_result');
@@ -581,7 +631,7 @@ function ReplyCards({
     <View style={styles.replyCards}>
       {hasUnknownBlocks ? (
         <ThemedText type="small" themeColor="textSecondary">
-          这条消息里有暂不支持的内容。
+          {t('这条消息里有暂不支持的内容。')}
         </ThemedText>
       ) : null}
       {proposals.map((block) =>
@@ -620,11 +670,14 @@ function ReplyCards({
 
 /** 没法在这里展开的来源：留在脚注区如实说明 */
 function SourceFallbacks({ sources }: { sources: AgentSource[] }) {
+  const { t } = useTranslation();
   return (
     <>
       {fallbackSources(sources).map(([key, source]) => (
         <ThemedText key={key} type="small" themeColor="textSecondary">
-          {source.type === 'baseline' ? '它的个人参照范围还在建立中' : '这条依据暂时没法在这里展开'}
+          {source.type === 'baseline'
+            ? t('它的个人参照范围还在建立中')
+            : t('这条依据暂时没法在这里展开')}
         </ThemedText>
       ))}
     </>
@@ -634,12 +687,13 @@ function SourceFallbacks({ sources }: { sources: AgentSource[] }) {
 /** 群聊里一条回复的正文：排队、生成中（含联网核实）、失败各有如实的状态文案 */
 function MessageBubble({ message }: { message: AgentReplyMessage }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   if (message.status === 'failed' && !message.readOnly) {
     // 已流出的半截话由服务端撤回（正文为空、版本更高），这里只说明没接上
     return (
       <Bubble>
         <ThemedText type="small" themeColor="textSecondary">
-          {message.errorNote ?? '这条暂时没能接上，稍后再试'}
+          {message.errorNote ?? t('这条暂时没能接上，稍后再试')}
         </ThemedText>
       </Bubble>
     );
@@ -648,7 +702,7 @@ function MessageBubble({ message }: { message: AgentReplyMessage }) {
     return (
       <Bubble>
         <ThemedText type="small" themeColor="textSecondary">
-          准备接话…
+          {t('准备接话…')}
         </ThemedText>
       </Bubble>
     );
@@ -659,7 +713,7 @@ function MessageBubble({ message }: { message: AgentReplyMessage }) {
         <View style={styles.searching}>
           <ActivityIndicator size="small" color={theme.tint} />
           <ThemedText type="small" themeColor="textSecondary">
-            正在联网核实…
+            {t('正在联网核实…')}
           </ThemedText>
         </View>
       </Bubble>
@@ -695,6 +749,7 @@ function GroupMessage({
   onRetry: (turn: AgentTurn) => void;
   onReplyTo?: (turn: AgentTurn, message: AgentReplyMessage) => void;
 }) {
+  const { t } = useTranslation();
   const sources = message.sources ?? [];
   // 只重跑失败的这一条（旧回合的投影不可重试，走回合级的「再说一次」）；同轮还有人在生成时
   // 服务端不接受重试，等这一轮收尾再出现入口。有正文的才可被引用（旧回合的投影也可引用）
@@ -718,21 +773,21 @@ function GroupMessage({
           {retryable ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`重新发送${name}的这条回复`}
+              accessibilityLabel={t('重新发送{name}的这条回复', { name })}
               style={styles.replyAction}
               onPress={() => onRetry(turn)}
             >
-              <ThemedText type="smallBold">再试一次</ThemedText>
+              <ThemedText type="smallBold">{t('再试一次')}</ThemedText>
             </Pressable>
           ) : null}
           {replyable ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`引用${name}的这条回复`}
+              accessibilityLabel={t('引用{name}的这条回复', { name })}
               style={styles.replyAction}
               onPress={() => onReplyTo?.(turn, message)}
             >
-              <ThemedText type="smallBold">回复</ThemedText>
+              <ThemedText type="smallBold">{t('回复')}</ThemedText>
             </Pressable>
           ) : null}
         </View>
@@ -751,6 +806,7 @@ export const AgentMessage = memo(function AgentMessage({
   quote,
 }: Props) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const settings = useCompanionSettingsStore((state) => state.settings);
   const assistantName = assistantDisplayName(settings);
@@ -764,7 +820,7 @@ export const AgentMessage = memo(function AgentMessage({
   const openMember = (speaker: 'pet' | 'assistant') =>
     router.push(speaker === 'pet' ? '/pet' : '/assistant-settings');
   const nameOf = (speaker: 'pet' | 'assistant') =>
-    speaker === 'pet' ? (petName ?? '爱宠') : assistantName;
+    speaker === 'pet' ? (petName ?? t('爱宠')) : assistantName;
   const pending = turn.status === 'pending';
   const turnSources = turn.sources ?? [];
   // 群聊协议的回合带逐条回复（旧回合由服务端投影成只读消息）；旧协议的回合按内容块分段渲染
@@ -800,7 +856,7 @@ export const AgentMessage = memo(function AgentMessage({
         style={styles.replyAction}
         onPress={() => onRetry(turn)}
       >
-        <ThemedText type="smallBold">再说一次</ThemedText>
+        <ThemedText type="smallBold">{t('再说一次')}</ThemedText>
       </Pressable>
     ) : null;
 
@@ -812,7 +868,7 @@ export const AgentMessage = memo(function AgentMessage({
           {quote ? (
             // 这条话引用的是哪一条回复（消息级引用）；一行带过
             <ThemedText type="small" numberOfLines={2}>
-              {`引用 ${quote.name}：${quote.text}`}
+              {t('引用 {name}：{text}', { name: quote.name, text: quote.text })}
             </ThemedText>
           ) : null}
           {turn.text ? <ThemedText>{turn.text}</ThemedText> : null}
@@ -844,7 +900,7 @@ export const AgentMessage = memo(function AgentMessage({
               <View style={styles.waiting}>
                 <ActivityIndicator size="small" color={theme.tint} />
                 <ThemedText type="small" themeColor="textSecondary">
-                  伙伴正在接话…
+                  {t('伙伴正在接话…')}
                 </ThemedText>
               </View>
             ) : null}

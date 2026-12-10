@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { ApiError } from '@/services/api';
 import { checkMapImage } from '@/services/map-image';
 import { positionMatchesMap } from '@/services/map-viewport';
@@ -37,7 +38,7 @@ export class MapRefresh {
           { signal },
         );
         if (!response || response.deviceId !== deviceId || response.map === undefined)
-          throw new Error('地图版本数据不完整或设备不匹配');
+          throw new Error(t('地图版本数据不完整或设备不匹配'));
         version = response.map;
         if (
           version &&
@@ -46,7 +47,7 @@ export class MapRefresh {
             typeof version.revision !== 'string' ||
             !version.revision)
         )
-          throw new Error('地图版本数据无效');
+          throw new Error(t('地图版本数据无效'));
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 404) throw error;
         // Older servers have no metadata endpoint; refresh the full map less frequently.
@@ -66,7 +67,7 @@ export class MapRefresh {
         { signal },
       );
       if (!response || response.deviceId !== deviceId || response.map === undefined)
-        throw new Error('地图数据不完整或设备不匹配');
+        throw new Error(t('地图数据不完整或设备不匹配'));
       if (response.map) {
         const receipt = checkMapImage(response.map.background);
         this.map = { ...response.map, background: { ...response.map.background, ...receipt } };

@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { fetchFollowList, setFollow } from '@/services/api';
 import type { FollowListUser } from '@/types/social';
 
@@ -28,6 +29,7 @@ export function FollowListModal({
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { user } = useAuth();
   // null = 加载中
   const [users, setUsers] = useState<FollowListUser[] | null>(null);
@@ -59,13 +61,13 @@ export function FollowListModal({
           setUsers(null);
           setNextCursor(null);
           setLoadedKey(currentKey);
-          setLoadError('列表加载失败');
+          setLoadError(t('列表加载失败'));
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [visible, userId, kind, currentKey, attempt]);
+  }, [visible, userId, kind, currentKey, attempt, t]);
 
   const loading = !loadError && (users === null || loadedKey !== currentKey);
 
@@ -96,7 +98,7 @@ export function FollowListModal({
               item.id === target.id ? { ...item, is_following: target.is_following } : item,
             ) ?? current,
         );
-        setActionError('关注操作失败，请重试');
+        setActionError(t('关注操作失败，请重试'));
       })
       .finally(() =>
         setPendingIds((current) => {
@@ -119,13 +121,13 @@ export function FollowListModal({
       setNextCursor(data.page.nextCursor);
       setActionError('');
     } catch {
-      setActionError('更多用户加载失败，请重试');
+      setActionError(t('更多用户加载失败，请重试'));
     } finally {
       setLoadingMore(false);
     }
   };
 
-  const title = kind === 'followers' ? '粉丝' : '关注';
+  const title = kind === 'followers' ? t('粉丝') : t('关注');
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -142,7 +144,7 @@ export function FollowListModal({
             <ThemedText type="subtitle" style={styles.title}>
               {title}
             </ThemedText>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="关闭列表">
+            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={t('关闭列表')}>
               <SymbolView
                 name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
                 size={26}
@@ -165,22 +167,22 @@ export function FollowListModal({
                   setAttempt((value) => value + 1);
                 }}
                 style={styles.empty}
-                accessibilityLabel="重新加载列表"
+                accessibilityLabel={t('重新加载列表')}
               >
                 <ThemedText type="small" style={{ color: theme.danger }}>
                   {loadError}
                 </ThemedText>
                 <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                  点击重试
+                  {t('点击重试')}
                 </ThemedText>
               </Pressable>
             ) : loading || users === null ? (
               <ThemedText type="small" themeColor="textSecondary" style={styles.empty}>
-                加载中…
+                {t('加载中…')}
               </ThemedText>
             ) : users.length === 0 ? (
               <ThemedText type="small" themeColor="textSecondary" style={styles.empty}>
-                暂无{title}用户
+                {t('暂无{title}用户', { title })}
               </ThemedText>
             ) : (
               users.map((item) => {
@@ -197,7 +199,7 @@ export function FollowListModal({
                         router.push(`/user?id=${item.id}`);
                       }}
                       style={styles.userLink}
-                      accessibilityLabel={`查看 ${item.display_name} 的主页`}
+                      accessibilityLabel={t('查看 {name} 的主页', { name: item.display_name })}
                     >
                       <View style={[styles.avatar, { backgroundColor: theme.tintBackground }]}>
                         <ThemedText style={{ fontSize: 18 }}>
@@ -212,7 +214,7 @@ export function FollowListModal({
                       <Pressable
                         onPress={() => toggle(item)}
                         disabled={pending}
-                        accessibilityLabel={item.is_following ? '取消关注' : '关注'}
+                        accessibilityLabel={item.is_following ? t('取消关注') : t('关注@verb')}
                         style={({ pressed }) => [
                           styles.followButton,
                           {
@@ -232,7 +234,7 @@ export function FollowListModal({
                             lineHeight: 16,
                           }}
                         >
-                          {item.is_following ? '已关注' : '关注'}
+                          {item.is_following ? t('已关注') : t('关注@verb')}
                         </ThemedText>
                       </Pressable>
                     )}
@@ -243,7 +245,7 @@ export function FollowListModal({
             {!!nextCursor && (
               <Pressable onPress={() => void loadMore()}>
                 <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                  {loadingMore ? '加载中…' : '加载更多'}
+                  {loadingMore ? t('加载中…') : t('加载更多')}
                 </ThemedText>
               </Pressable>
             )}

@@ -1,7 +1,9 @@
+import { dateLocale, t } from '@/i18n';
 import type { DashboardData } from '@/types/social';
 import type { Observations } from '@/types/observations';
 import type { TelemetryFrame } from '@/types/telemetry';
 
+/** 动作与声音的枚举 → 中文原文（中文原文是翻译 key，读取时用 t() 取译文）。 */
 export const ACTION_NAMES: Record<string, string> = {
   standing: '站立',
   sitting: '坐着',
@@ -22,19 +24,25 @@ export const SOUND_NAMES: Record<string, string> = {
 };
 
 export function currentPrediction(frame: TelemetryFrame | null, fresh: boolean) {
-  if (!fresh) return { action: '等待更新', sound: '等待更新', experimental: false };
+  if (!fresh) return { action: t('等待更新'), sound: t('等待更新'), experimental: false };
   const edge = frame?.edge;
   const action = edge?.action;
   const sound = edge?.sound;
+  const actionName = action ? ACTION_NAMES[action.label] : undefined;
+  const soundName = sound ? SOUND_NAMES[sound.label] : undefined;
   return {
     action:
       action && (action.confidence >= 0.6 || action.label === 'warming_up')
-        ? (ACTION_NAMES[action.label] ?? '暂未识别')
-        : '暂未识别',
+        ? actionName
+          ? t(actionName)
+          : t('暂未识别')
+        : t('暂未识别'),
     sound:
       sound && (sound.label === 'quiet' || sound.confidence >= 0.6 || sound.label === 'warming_up')
-        ? (SOUND_NAMES[sound.label] ?? '暂未识别')
-        : '暂未识别',
+        ? soundName
+          ? t(soundName)
+          : t('暂未识别')
+        : t('暂未识别'),
     experimental: sound?.experimental === true,
   };
 }
@@ -51,15 +59,18 @@ export function chartSegments(values: (number | null)[]) {
 }
 
 export function duration(seconds: number) {
-  if (seconds === 0) return '0秒';
-  if (seconds < 1) return '不足1秒';
-  if (seconds < 60) return `${Math.floor(seconds)}秒`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}分钟`;
-  return `${Math.floor(seconds / 3600)}小时${Math.floor((seconds % 3600) / 60)}分钟`;
+  if (seconds === 0) return t('0秒');
+  if (seconds < 1) return t('不足1秒');
+  if (seconds < 60) return t('{seconds}秒', { seconds: Math.floor(seconds) });
+  if (seconds < 3600) return t('{minutes}分钟', { minutes: Math.floor(seconds / 60) });
+  return t('{hours}小时{minutes}分钟', {
+    hours: Math.floor(seconds / 3600),
+    minutes: Math.floor((seconds % 3600) / 60),
+  });
 }
 
 export function clockTime(value: string) {
-  return new Date(value).toLocaleTimeString('zh-CN', {
+  return new Date(value).toLocaleTimeString(dateLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

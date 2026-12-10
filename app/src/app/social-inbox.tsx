@@ -10,6 +10,7 @@ import { timeAgo } from '@/components/social/post-card';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation } from '@/i18n';
 import {
   fetchSocialNotifications,
   markNotificationRead,
@@ -21,6 +22,7 @@ export default function SocialInboxScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const viewerId = user?.id ?? 0;
   const [items, setItems] = useState<SocialNotification[]>([]);
@@ -53,11 +55,11 @@ export default function SocialInboxScreen() {
       if (current !== sequence.current) return;
       setItems([]);
       setLoadedFor(viewerId);
-      setError(exc instanceof Error ? exc.message : '通知加载失败，请重试');
+      setError(exc instanceof Error ? exc.message : t('通知加载失败，请重试'));
     } finally {
       if (current === sequence.current) setLoading(false);
     }
-  }, [user, viewerId]);
+  }, [user, viewerId, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -80,7 +82,7 @@ export default function SocialInboxScreen() {
         );
       }
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '标记已读失败');
+      setError(exc instanceof Error ? exc.message : t('标记已读失败'));
     }
     if (item.postId && item.targetAvailable) {
       const anchor = item.commentId ? `&commentId=${item.commentId}` : '';
@@ -98,7 +100,7 @@ export default function SocialInboxScreen() {
       );
       setError('');
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '标记已读失败');
+      setError(exc instanceof Error ? exc.message : t('标记已读失败'));
     }
   };
 
@@ -112,7 +114,7 @@ export default function SocialInboxScreen() {
       setUnread(data.unreadCount);
       setError('');
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '加载更多失败');
+      setError(exc instanceof Error ? exc.message : t('加载更多失败'));
     } finally {
       setLoading(false);
     }
@@ -122,7 +124,7 @@ export default function SocialInboxScreen() {
     <ThemedView style={[styles.screen, { paddingTop: insets.top + Spacing.two }]}>
       <View style={styles.content}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} accessibilityLabel="返回">
+          <Pressable onPress={() => router.back()} accessibilityLabel={t('返回')}>
             <SymbolView
               name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
               size={24}
@@ -130,12 +132,13 @@ export default function SocialInboxScreen() {
             />
           </Pressable>
           <ThemedText type="subtitle">
-            互动通知{loadedFor === viewerId && unread ? ` · ${unread}` : ''}
+            {t('互动通知')}
+            {loadedFor === viewerId && unread ? ` · ${unread}` : ''}
           </ThemedText>
           {loadedFor === viewerId && unread > 0 ? (
-            <Pressable onPress={() => void readAll()} accessibilityLabel="全部标记已读">
+            <Pressable onPress={() => void readAll()} accessibilityLabel={t('全部标记已读')}>
               <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                全部已读
+                {t('全部已读')}
               </ThemedText>
             </Pressable>
           ) : (
@@ -145,7 +148,7 @@ export default function SocialInboxScreen() {
         {!user ? (
           <Pressable onPress={() => router.push('/login')}>
             <ThemedText type="small" style={{ color: theme.tintForeground }}>
-              登录后查看互动通知
+              {t('登录后查看互动通知')}
             </ThemedText>
           </Pressable>
         ) : loading && items.length === 0 ? (
@@ -154,7 +157,7 @@ export default function SocialInboxScreen() {
         {!!error && (
           <Pressable onPress={() => void load()}>
             <ThemedText type="small" style={{ color: theme.danger }}>
-              {error} · 点击重试
+              {error} · {t('点击重试')}
             </ThemedText>
           </Pressable>
         )}
@@ -164,7 +167,7 @@ export default function SocialInboxScreen() {
           ListEmptyComponent={
             !loading && user && !error ? (
               <ThemedText type="small" themeColor="textSecondary">
-                暂无互动通知
+                {t('暂无互动通知')}
               </ThemedText>
             ) : undefined
           }
@@ -185,24 +188,24 @@ export default function SocialInboxScreen() {
               <ThemedText type="small">
                 {
                   {
-                    like: '赞了你的帖子',
-                    comment: '评论了你的帖子',
-                    reply: '回复了你的评论',
-                    follow: '关注了你',
+                    like: t('赞了你的帖子'),
+                    comment: t('评论了你的帖子'),
+                    reply: t('回复了你的评论'),
+                    follow: t('关注了你'),
                   }[item.kind]
                 }
               </ThemedText>
               {!item.targetAvailable && (
                 <ThemedText type="small" themeColor="textSecondary">
-                  原内容已不可用
+                  {t('原内容已不可用')}
                 </ThemedText>
               )}
               <ThemedText
                 type="small"
                 themeColor="textSecondary"
-                accessibilityLabel={new Date(item.createdAt).toLocaleString()}
+                accessibilityLabel={new Date(item.createdAt).toLocaleString(dateLocale())}
               >
-                {timeAgo(item.createdAt)}
+                {timeAgo(item.createdAt, t)}
               </ThemedText>
             </Pressable>
           )}
@@ -210,7 +213,7 @@ export default function SocialInboxScreen() {
             cursor ? (
               <Pressable onPress={() => void loadMore()}>
                 <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                  加载更多
+                  {t('加载更多')}
                 </ThemedText>
               </Pressable>
             ) : undefined

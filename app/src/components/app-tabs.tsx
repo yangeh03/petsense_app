@@ -3,11 +3,13 @@ import { Platform, useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { APP_TABS } from '@/constants/tab-navigation';
+import { useTranslation } from '@/i18n';
 
 /** 底部 Tab 栏：今日、位置、伙伴、社区、我的。 */
 export default function AppTabs() {
   const scheme = useColorScheme();
   const colors = Colors[scheme ?? 'light'];
+  const { t } = useTranslation();
 
   return (
     <NativeTabs
@@ -25,7 +27,7 @@ export default function AppTabs() {
           // 仅 iOS：Android 侧该开关会去掉 react-native-screens 套的底部 SafeAreaView。
           disableAutomaticContentInsets={Platform.OS === 'ios'}
         >
-          <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Label>{t(tab.label)}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon
             sf={{ default: tab.icon.ios, selected: tab.selectedIcon.ios }}
             md={{ default: tab.icon.android, selected: tab.selectedIcon.android }}

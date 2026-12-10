@@ -15,12 +15,14 @@ import { Spacing } from '@/constants/theme';
 import { useAgentInbox } from '@/hooks/use-agent-inbox';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation } from '@/i18n';
 import { INBOX_SOURCE_LABEL } from '@/services/agent-inbox';
 
 export default function AgentInboxScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { items, unreadCount, loading, error, refresh, markAllRead } = useAgentInbox();
   const { user } = useAuth();
   const signedIn = user != null;
@@ -30,14 +32,14 @@ export default function AgentInboxScreen() {
       <Stack.Screen
         options={{
           headerShown: true,
-          title: '收件箱',
-          headerBackTitle: '返回',
+          title: t('收件箱'),
+          headerBackTitle: t('返回'),
           headerBackButtonDisplayMode: 'minimal',
           headerLeft: !router.canGoBack()
             ? () => (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="返回今日"
+                  accessibilityLabel={t('返回今日')}
                   onPress={() => router.replace('/')}
                   style={styles.backAction}
                 >
@@ -55,11 +57,11 @@ export default function AgentInboxScreen() {
                   <Pressable
                     onPress={() => void markAllRead()}
                     accessibilityRole="button"
-                    accessibilityLabel="全部标为已读"
+                    accessibilityLabel={t('全部标为已读')}
                     style={[styles.action, { backgroundColor: theme.tintBackground }]}
                   >
                     <Text style={[styles.actionText, { color: theme.tintForeground }]}>
-                      全部已读
+                      {t('全部已读')}
                     </Text>
                   </Pressable>
                 )
@@ -74,19 +76,19 @@ export default function AgentInboxScreen() {
         {!signedIn ? (
           <Pressable onPress={() => router.push('/login')} accessibilityRole="button">
             <ThemedText type="small" style={{ color: theme.tintForeground }}>
-              登录后查看通知
+              {t('登录后查看通知')}
             </ThemedText>
           </Pressable>
         ) : null}
         {signedIn && loading && items.length === 0 ? (
           <ThemedText type="small" themeColor="textSecondary">
-            正在读取…
+            {t('正在读取…')}
           </ThemedText>
         ) : null}
         {error ? (
           <Pressable onPress={() => void refresh()} accessibilityRole="button">
             <ThemedText type="small" themeColor="textSecondary">
-              {error}（点击重试）
+              {t('{error}（点击重试）', { error })}
             </ThemedText>
           </Pressable>
         ) : null}
@@ -95,7 +97,7 @@ export default function AgentInboxScreen() {
           <View style={styles.empty}>
             <Text style={styles.emptyEmoji}>🐾</Text>
             <ThemedText type="small" themeColor="textSecondary">
-              暂时没有通知
+              {t('暂时没有通知')}
             </ThemedText>
           </View>
         ) : null}
@@ -143,7 +145,8 @@ export default function AgentInboxScreen() {
                   </ThemedText>
                 ) : null}
                 <ThemedText type="small" themeColor="textSecondary">
-                  {item.readAt ? '已读' : '未读'} · {new Date(item.createdAt).toLocaleString()}
+                  {item.readAt ? t('已读') : t('未读')} ·{' '}
+                  {new Date(item.createdAt).toLocaleString(dateLocale())}
                 </ThemedText>
               </View>
               {unread ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}

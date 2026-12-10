@@ -1,7 +1,42 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const profile = require('../src/services/pet-profile.ts');
-const events = require('../src/services/pet-profile-events.ts');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const ts = require('typescript');
+const { i18nStub } = require('./helpers/i18n-stub.cjs');
+
+/**
+ * 服务层现在依赖 @/i18n，这里用 vm 加载（别名由中文模式 i18n 桩顶上）。
+ *
+ * 保留同一个上下文：测试里造的 TypeError / Error 与被测模块同属一个 realm，
+ * instanceof 才成立（vm 里的对象原型与主 realm 不同）。
+ */
+function load(file) {
+  const module = { exports: {} };
+  const context = {
+    module,
+    exports: module.exports,
+    require: (name) => (name === '@/i18n' ? i18nStub : undefined),
+  };
+  vm.runInNewContext(
+    ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText,
+    context,
+  );
+  return { exports: module.exports, context };
+}
+
+/** vm 里造出来的对象原型与主 realm 不同，比较前先归一化（与 today-dashboard 测试同一手法）。 */
+function plain(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+const petProfileModule = load('services/pet-profile.ts');
+const profile = petProfileModule.exports;
+const events = load('services/pet-profile-events.ts').exports;
+const vmError = (source) => vm.runInContext(source, petProfileModule.context);
 const pet = {
   id: 1,
   name: '小派',
@@ -24,7 +59,7 @@ test('editing other fields preserves an existing photo; whitespace alone is not 
   const draft = profile.createPetDraft(pet);
   assert.equal(profile.isPetDraftDirty(pet, { ...draft, name: ' 小派 ' }), false);
   assert.equal(profile.isPetDraftDirty(pet, { ...draft, name: '小团子' }), true);
-  assert.deepEqual(profile.buildPetUpdate({ ...draft, name: ' 小团子 ' }), {
+  assert.deepEqual(plain(profile.buildPetUpdate({ ...draft, name: ' 小团子 ' })), {
     name: '小团子',
     breed: '',
     species: 'dog',
@@ -96,10 +131,10 @@ test('species labels are localized without guessing missing values', () => {
 });
 test('network save failures have a useful Chinese message while server validation is preserved', () => {
   assert.equal(
-    profile.petSaveError(new TypeError('Failed to fetch')),
+    profile.petSaveError(vmError('new TypeError("Failed to fetch")')),
     '网络连接失败，请检查网络后重试',
   );
-  assert.equal(profile.petSaveError(new Error('图片无法读取')), '图片无法读取');
+  assert.equal(profile.petSaveError(vmError('new Error("图片无法读取")')), '图片无法读取');
   assert.equal(profile.petSaveError(null), '保存失败，请稍后重试');
 });
 test('profile invalidation is account scoped and unsubscribe stops updates', () => {

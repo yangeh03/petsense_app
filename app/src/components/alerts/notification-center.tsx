@@ -7,10 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationParams } from '@/i18n';
 import { INBOX_SOURCE_LABEL, type InboxItem } from '@/services/agent-inbox';
 import type { AlertEvent, AlertRuleId, AlertSeverity } from '@/types/alerts';
 
 type SymbolName = ComponentProps<typeof SymbolView>['name'];
+type Translate = (key: string, params?: TranslationParams) => string;
 
 const RULE_ICON: Record<AlertRuleId, SymbolName> = {
   heartRateHigh: { ios: 'heart.fill', android: 'favorite', web: 'favorite' },
@@ -31,11 +33,12 @@ const RULE_ICON: Record<AlertRuleId, SymbolName> = {
   dataStale: { ios: 'wifi.slash', android: 'wifi_off', web: 'wifi_off' },
 };
 
-const SEVERITY_LABEL: Record<AlertSeverity, string> = {
-  critical: '需要关注',
-  warning: '留意',
-  info: '提示',
-};
+/** 严重程度标签：模块级只放中文原文，翻译在渲染时按语境取。 */
+function severityLabel(severity: AlertSeverity, t: Translate): string {
+  if (severity === 'critical') return t('需要关注');
+  if (severity === 'warning') return t('留意');
+  return t('提示');
+}
 
 /** 通知中心抽屉：服务端收件箱 + 活跃本机告警，点击折叠（回稳后自动消失），不打断任何页面。 */
 export function NotificationCenter({
@@ -59,6 +62,7 @@ export function NotificationCenter({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -84,13 +88,13 @@ export function NotificationCenter({
         >
           <View style={styles.header}>
             <ThemedText type="subtitle" style={styles.title}>
-              通知
+              {t('通知')}
             </ThemedText>
             <Pressable
               onPress={onClose}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel="关闭通知中心"
+              accessibilityLabel={t('关闭通知中心')}
             >
               <SymbolView
                 name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
@@ -104,16 +108,16 @@ export function NotificationCenter({
             {serverInbox ? (
               <View style={styles.section}>
                 <View style={styles.sectionHead}>
-                  <ThemedText type="smallBold">收件箱</ThemedText>
+                  <ThemedText type="smallBold">{t('收件箱')}</ThemedText>
                   {onOpenInboxList ? (
                     <Pressable
                       onPress={onOpenInboxList}
                       hitSlop={10}
                       accessibilityRole="button"
-                      accessibilityLabel="打开收件箱"
+                      accessibilityLabel={t('打开收件箱')}
                     >
                       <ThemedText type="small" themeColor="textSecondary">
-                        全部
+                        {t('全部')}
                       </ThemedText>
                     </Pressable>
                   ) : null}
@@ -131,7 +135,8 @@ export function NotificationCenter({
                         {item.title}
                       </ThemedText>
                       <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                        {INBOX_SOURCE_LABEL[item.sourceKind]} · {item.readAt ? '已读' : '未读'}
+                        {INBOX_SOURCE_LABEL[item.sourceKind]} ·{' '}
+                        {item.readAt ? t('已读') : t('未读')}
                       </ThemedText>
                     </View>
                     {!item.readAt ? (
@@ -146,7 +151,7 @@ export function NotificationCenter({
               <View style={styles.empty}>
                 <Text style={styles.emptyEmoji}>🐾</Text>
                 <ThemedText type="small" themeColor="textSecondary">
-                  暂时没有新通知
+                  {t('暂时没有新通知')}
                 </ThemedText>
               </View>
             ) : (
@@ -172,9 +177,11 @@ export function NotificationCenter({
                             {alert.detail ? ` · ${alert.detail}` : ''}
                           </ThemedText>
                           <ThemedText type="small" themeColor="textSecondary">
-                            {SEVERITY_LABEL[alert.severity]} · 已持续{' '}
-                            {formatDuration(now - alert.triggeredAt)}
-                            {alert.acknowledged ? ' · 已折叠' : ' · 点击折叠'}
+                            {t('{severity} · 已持续 {duration}{state}', {
+                              severity: severityLabel(alert.severity, t),
+                              duration: formatDuration(now - alert.triggeredAt),
+                              state: alert.acknowledged ? t(' · 已折叠') : t(' · 点击折叠'),
+                            })}
                           </ThemedText>
                         </View>
                         {!alert.acknowledged && (

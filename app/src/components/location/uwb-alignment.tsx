@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { MapViewport } from '@/components/location/map-viewport';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { request } from '@/services/api';
 import {
   canPublishPreview,
@@ -15,6 +16,7 @@ import {
 
 export function UwbWalkPreview({ session }: { session: UwbSetupSession }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const anchors = session.anchors ?? [];
   const trail = session.walk?.trail ?? [];
   const all = [...anchors, ...trail];
@@ -30,7 +32,7 @@ export function UwbWalkPreview({ session }: { session: UwbSetupSession }) {
         viewBox="0 0 320 220"
         width="100%"
         height={220}
-        accessibilityLabel="实际采集的 UWB 轨迹，尚未配准到地图"
+        accessibilityLabel={t('实际采集的 UWB 轨迹，尚未配准到地图')}
       >
         <Polyline
           points={trail.map((xy) => point(xy).join(',')).join(' ')}
@@ -55,7 +57,7 @@ export function UwbWalkPreview({ session }: { session: UwbSetupSession }) {
         )}
       </Svg>
       <ThemedText type="small" themeColor="textSecondary">
-        UWB 原坐标轨迹 · 尚未与点云对齐
+        {t('UWB 原坐标轨迹 · 尚未与点云对齐')}
       </ThemedText>
     </View>
   );
@@ -75,6 +77,7 @@ export function UwbAlignmentReview({
   onDragging: (value: boolean) => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const jobId = session.jobId ?? '';
   const [selected, setSelected] = useState(session.alignment?.recommended ?? 'normal');
   const [preview, setPreview] = useState<AlignmentPreview | null>(null);
@@ -103,12 +106,12 @@ export function UwbAlignmentReview({
         );
         if (!stopped) {
           if (result.jobId !== jobId || result.candidate.id !== selected)
-            throw new Error('预览任务已变化，请重新加载');
+            throw new Error(t('预览任务已变化，请重新加载'));
           setPreview(result);
           setError('');
         }
       } catch (reason) {
-        if (!stopped) setError(reason instanceof Error ? reason.message : '预览加载失败');
+        if (!stopped) setError(reason instanceof Error ? reason.message : t('预览加载失败'));
       } finally {
         clearTimeout(timeout);
         if (!stopped) setSettled(scope);
@@ -120,8 +123,14 @@ export function UwbAlignmentReview({
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [deviceId, selected, jobId, scope, retry]);
+  }, [deviceId, selected, jobId, scope, retry, t]);
   const current = preview?.jobId === jobId && preview.candidate.id === selected ? preview : null;
+  const candidateLabels: Record<string, string> = {
+    grid: t('栅格自动配准'),
+    manual: t('人工确认变换'),
+    mirror: t('多边形镜像'),
+    normal: t('多边形普通'),
+  };
   const ready =
     canPublishPreview(current, jobId, selected) &&
     settled === scope &&
@@ -130,9 +139,11 @@ export function UwbAlignmentReview({
     imageStatus.ready;
   return (
     <View style={{ width: '100%', gap: Spacing.three }}>
-      <ThemedText type="smallBold">4 · 配准预览</ThemedText>
+      <ThemedText type="smallBold">{t('4 · 配准预览')}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        核对轨迹是否覆盖真实边缘、方向是否正确。对称场地可能存在旋转或镜像歧义；不确定时先保留结果，勿直接启用。
+        {t(
+          '核对轨迹是否覆盖真实边缘、方向是否正确。对称场地可能存在旋转或镜像歧义；不确定时先保留结果，勿直接启用。',
+        )}
       </ThemedText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
         {(session.alignment?.candidates ?? []).map((candidate) => (
@@ -149,15 +160,8 @@ export function UwbAlignmentReview({
             }}
           >
             <ThemedText type="small">
-              {
-                {
-                  grid: '栅格自动配准',
-                  manual: '人工确认变换',
-                  mirror: '多边形镜像',
-                  normal: '多边形普通',
-                }[candidate.id]
-              }
-              {candidate.id === session.alignment?.recommended ? ' · 推荐' : ''}
+              {candidateLabels[candidate.id]}
+              {candidate.id === session.alignment?.recommended ? t(' · 推荐') : ''}
             </ThemedText>
           </Pressable>
         ))}
@@ -177,26 +181,29 @@ export function UwbAlignmentReview({
             onRetry={() => setRetry((old) => old + 1)}
           />
           <ThemedText type="small">
-            边界覆盖 {(current.candidate.report.boundary_coverage_ratio * 100).toFixed(1)}% ·
-            边界距离中位值 {current.candidate.report.median_edge_error_m?.toFixed(3) ?? '无有效值'}{' '}
-            m
+            {t('边界覆盖 {coverage}% · 边界距离中位值 {error} m', {
+              coverage: (current.candidate.report.boundary_coverage_ratio * 100).toFixed(1),
+              error: current.candidate.report.median_edge_error_m?.toFixed(3) ?? t('无有效值'),
+            })}
           </ThemedText>
           {current.candidate.report.grid && (
             <ThemedText type="small">
-              室内包络占比 {(current.candidate.report.grid.inside_indoor_ratio * 100).toFixed(1)}% ·
-              尺度 {current.candidate.report.scale?.toFixed(4)} · 尺度搜索不等于独立测量精度
+              {t('室内包络占比 {inside}% · 尺度 {scale} · 尺度搜索不等于独立测量精度', {
+                inside: (current.candidate.report.grid.inside_indoor_ratio * 100).toFixed(1),
+                scale: current.candidate.report.scale?.toFixed(4) ?? '',
+              })}
             </ThemedText>
           )}
           {!current.candidate.eligible && (
             <ThemedText type="small">
-              此候选未达质量要求，请重新绕边采集，并检查点云尺度和地面参数。
+              {t('此候选未达质量要求，请重新绕边采集，并检查点云尺度和地面参数。')}
             </ThemedText>
           )}
         </>
       )}
       {!!error && (
         <Pressable accessibilityRole="button" onPress={() => setRetry((old) => old + 1)}>
-          <ThemedText type="small">{error} · 点击重试</ThemedText>
+          <ThemedText type="small">{t('{error} · 点击重试', { error })}</ThemedText>
         </Pressable>
       )}
       <Pressable
@@ -211,7 +218,7 @@ export function UwbAlignmentReview({
         }}
       >
         <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-          {session.phase === 'published' ? '切换为此配准结果' : '确认方向与轮廓，启用此地图'}
+          {session.phase === 'published' ? t('切换为此配准结果') : t('确认方向与轮廓，启用此地图')}
         </ThemedText>
       </Pressable>
     </View>

@@ -13,23 +13,15 @@ import { useRouter } from 'expo-router';
 import { ActionAudio } from '@/components/agent/action-audio';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { agentRecordingUrl, type AgentAction } from '@/services/agent';
 
 type MultiPlatformIcon = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
 
-const KIND_META: Record<string, { title: string; icon: MultiPlatformIcon }> = {
-  record_audio: {
-    title: '远程录音',
-    icon: { ios: 'waveform', android: 'graphic_eq', web: 'graphic_eq' },
-  },
-  create_diary: {
-    title: '运动日记',
-    icon: { ios: 'square.and.pencil', android: 'edit_note', web: 'edit_note' },
-  },
-  social_draft: {
-    title: '社区草稿',
-    icon: { ios: 'doc.text', android: 'description', web: 'description' },
-  },
+const KIND_ICONS: Record<string, MultiPlatformIcon> = {
+  record_audio: { ios: 'waveform', android: 'graphic_eq', web: 'graphic_eq' },
+  create_diary: { ios: 'square.and.pencil', android: 'edit_note', web: 'edit_note' },
+  social_draft: { ios: 'doc.text', android: 'description', web: 'description' },
 };
 
 function statusTone(status: string): 'pending' | 'ok' | 'error' | 'unknown' {
@@ -41,11 +33,21 @@ function statusTone(status: string): 'pending' | 'ok' | 'error' | 'unknown' {
 
 export function ActionCard({ action, petId }: { action: AgentAction; petId: number | null }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const [playing, setPlaying] = useState(false);
-  const meta = KIND_META[action.kind] ?? {
-    title: '动作',
-    icon: { ios: 'circle.grid.2x2', android: 'apps', web: 'apps' },
+  const title =
+    action.kind === 'record_audio'
+      ? t('远程录音')
+      : action.kind === 'create_diary'
+        ? t('运动日记')
+        : action.kind === 'social_draft'
+          ? t('社区草稿')
+          : t('动作');
+  const icon = KIND_ICONS[action.kind] ?? {
+    ios: 'circle.grid.2x2' as SFSymbol,
+    android: 'apps' as AndroidSymbol,
+    web: 'apps' as AndroidSymbol,
   };
   const tone = statusTone(action.status);
   const toneColor =
@@ -53,13 +55,13 @@ export function ActionCard({ action, petId }: { action: AgentAction; petId: numb
   const statusLabel =
     action.status === 'executing'
       ? action.kind === 'record_audio' && action.commandSent
-        ? '指令已发送，等待回传…'
-        : '处理中…'
+        ? t('指令已发送，等待回传…')
+        : t('处理中…')
       : action.status === 'completed'
-        ? '已完成'
+        ? t('已完成')
         : action.status === 'unknown'
-          ? '结果未知，等待原结果'
-          : '未完成';
+          ? t('结果未知，等待原结果')
+          : t('未完成');
 
   const openDiary = () => {
     if (petId != null)
@@ -75,11 +77,11 @@ export function ActionCard({ action, petId }: { action: AgentAction; petId: numb
       ]}
     >
       <View style={styles.head}>
-        <SymbolView name={meta.icon} tintColor={theme.tint} size={16} />
+        <SymbolView name={icon} tintColor={theme.tint} size={16} />
         <ThemedText type="smallBold" style={styles.headText}>
-          {meta.title}
+          {title}
           {action.kind === 'record_audio' && action.durationSec
-            ? `（${action.durationSec} 秒）`
+            ? t('（{seconds} 秒）', { seconds: action.durationSec })
             : ''}
         </ThemedText>
         {action.status === 'executing' ? (
@@ -93,7 +95,7 @@ export function ActionCard({ action, petId }: { action: AgentAction; petId: numb
       <ThemedText type="small">{action.text}</ThemedText>
       {action.kind === 'record_audio' && action.deviceName ? (
         <ThemedText type="small" themeColor="textSecondary">
-          目标项圈：{action.deviceName}
+          {t('目标项圈：{name}', { name: action.deviceName })}
         </ThemedText>
       ) : null}
       {action.kind === 'record_audio' && action.status === 'completed' && action.audioUrl ? (
@@ -102,7 +104,7 @@ export function ActionCard({ action, petId }: { action: AgentAction; petId: numb
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="播放项圈录音"
+            accessibilityLabel={t('播放项圈录音')}
             onPress={() => setPlaying(true)}
             style={[styles.play, { borderColor: theme.backgroundSelected }]}
           >
@@ -112,7 +114,7 @@ export function ActionCard({ action, petId }: { action: AgentAction; petId: numb
               size={14}
             />
             <ThemedText type="small" style={{ color: theme.tintForeground }}>
-              播放录音
+              {t('播放录音')}
             </ThemedText>
           </Pressable>
         )
@@ -120,7 +122,7 @@ export function ActionCard({ action, petId }: { action: AgentAction; petId: numb
       {action.kind === 'create_diary' && action.status === 'completed' && petId != null ? (
         <Pressable accessibilityRole="link" onPress={openDiary} style={styles.link}>
           <ThemedText type="small" style={{ color: theme.tintForeground }}>
-            打开日记详情
+            {t('打开日记详情')}
           </ThemedText>
           <SymbolView
             name={{ ios: 'arrow.up.right', android: 'north_east', web: 'north_east' }}
@@ -132,7 +134,7 @@ export function ActionCard({ action, petId }: { action: AgentAction; petId: numb
       {action.kind === 'social_draft' && action.status === 'completed' ? (
         <Pressable accessibilityRole="link" onPress={openCompose} style={styles.link}>
           <ThemedText type="small" style={{ color: theme.tintForeground }}>
-            去发布页查看草稿
+            {t('去发布页查看草稿')}
           </ThemedText>
           <SymbolView
             name={{ ios: 'arrow.up.right', android: 'north_east', web: 'north_east' }}

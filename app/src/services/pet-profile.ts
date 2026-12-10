@@ -1,5 +1,7 @@
+import { t } from '@/i18n';
 import type { SocialPet } from '../types/social';
 
+/** 物种枚举 → 中文原文（中文原文是翻译 key，界面用 t(item.label) 取译文）。 */
 export const PET_SPECIES = [
   { id: 'dog', label: '狗狗', emoji: '🐶' },
   { id: 'cat', label: '猫咪', emoji: '🐱' },
@@ -41,10 +43,11 @@ type BirthLike = { birthDate?: string | null; birthDatePrecision?: string | null
 
 /** 生日展示（精度感知）：2023-09-10 / 约 2023 年 9 月 / 约 2023 年。 */
 export function birthLabel(pet: BirthLike): string {
-  if (!pet.birthDate) return '未填写';
+  if (!pet.birthDate) return t('未填写');
   const [year, month, day] = pet.birthDate.split('-');
-  if (pet.birthDatePrecision === 'year') return `约 ${year} 年`;
-  if (pet.birthDatePrecision === 'month') return `约 ${year} 年 ${Number(month)} 月`;
+  if (pet.birthDatePrecision === 'year') return t('约 {year} 年', { year });
+  if (pet.birthDatePrecision === 'month')
+    return t('约 {year} 年 {month} 月', { year, month: Number(month) });
   return `${year}-${month}-${day ?? '01'}`;
 }
 
@@ -61,16 +64,17 @@ export function ageLabel(pet: BirthLike): string | null {
   if (beforeBirthday) age -= 1;
   if (age < 0) return null;
   const approximate = pet.birthDatePrecision !== 'day';
-  return `${approximate ? '约 ' : ''}${age} 岁`;
+  return approximate ? t('约 {age} 岁', { age }) : t('{age} 岁', { age });
 }
 
 export function speciesLabel(species: string): string {
-  return PET_SPECIES.find((item) => item.id === species)?.label ?? '宠物';
+  const item = PET_SPECIES.find((entry) => entry.id === species);
+  return item ? t(item.label) : t('宠物');
 }
 
 export function petSaveError(error: unknown): string {
-  if (error instanceof TypeError) return '网络连接失败，请检查网络后重试';
-  return error instanceof Error ? error.message : '保存失败，请稍后重试';
+  if (error instanceof TypeError) return t('网络连接失败，请检查网络后重试');
+  return error instanceof Error ? error.message : t('保存失败，请稍后重试');
 }
 
 export function createPetDraft(pet: SocialPet): PetDraft {
@@ -89,13 +93,13 @@ export function createPetDraft(pet: SocialPet): PetDraft {
 export function validatePetDraft(draft: PetDraft): PetErrors {
   const errors: PetErrors = {};
   const nameLength = Array.from(draft.name.trim()).length;
-  if (nameLength < 1 || nameLength > 20) errors.name = '请输入 1—20 个字符的名字';
-  if (Array.from(draft.breed.trim()).length > 40) errors.breed = '品种最多 40 个字符';
-  if (!PET_SPECIES.some((item) => item.id === draft.species)) errors.species = '请选择宠物物种';
-  if (draft.avatarMode === 'photo' && !draft.photo) errors.avatar = '请重新选择头像照片';
+  if (nameLength < 1 || nameLength > 20) errors.name = t('请输入 1—20 个字符的名字');
+  if (Array.from(draft.breed.trim()).length > 40) errors.breed = t('品种最多 40 个字符');
+  if (!PET_SPECIES.some((item) => item.id === draft.species)) errors.species = t('请选择宠物物种');
+  if (draft.avatarMode === 'photo' && !draft.photo) errors.avatar = t('请重新选择头像照片');
   const birth = draft.birthDate.trim();
   if (birth && !isValidBirthInput(birth)) {
-    errors.birthDate = '生日格式：2023-09-10 / 2023-09 / 2023，年份需在 1990 年之后';
+    errors.birthDate = t('生日格式：2023-09-10 / 2023-09 / 2023，年份需在 1990 年之后');
   }
   return errors;
 }

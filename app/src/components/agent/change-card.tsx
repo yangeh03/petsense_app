@@ -11,12 +11,18 @@ import { SymbolView } from 'expo-symbols';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { evidenceRows, type AgentChangeEvidence } from '@/services/agent-change';
 
 export function ChangeCard({ change }: { change: AgentChangeEvidence }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const rows = evidenceRows(change);
+  // 行标签由服务层负责翻译：这里按中文标识取值，服务层若已译成英文同样认。
+  const actual =
+    rows.find((row) => row.label === '实际' || row.label === t('实际'))?.value ?? t('无数据');
+  const compare = rows.find((row) => row.label === '对比' || row.label === t('对比'))?.value ?? '';
   const direction = change.direction;
   const tint =
     direction === 'above' ? theme.tint : direction === 'below' ? theme.warning : theme.text;
@@ -37,12 +43,11 @@ export function ChangeCard({ change }: { change: AgentChangeEvidence }) {
         />
         <View style={styles.headBody}>
           <ThemedText type="smallBold">
-            {change.dimension ?? '个人变化'}
+            {change.dimension ?? t('个人变化')}
             {change.slotLabel ? ` · ${change.slotLabel}` : ''}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {change.date} · 实际 {rows.find((row) => row.label === '实际')?.value ?? '无数据'} ·{' '}
-            {rows.find((row) => row.label === '对比')?.value ?? ''}
+            {change.date} · {t('实际')} {actual} · {compare}
           </ThemedText>
         </View>
       </View>
@@ -62,12 +67,12 @@ export function ChangeCard({ change }: { change: AgentChangeEvidence }) {
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={expanded ? '收起证据' : '展开证据'}
+        accessibilityLabel={expanded ? t('收起证据') : t('展开证据')}
         onPress={() => setExpanded(!expanded)}
         style={styles.toggle}
       >
         <ThemedText type="small" style={{ color: theme.tintForeground }}>
-          {expanded ? '收起证据' : '为什么这么说？看证据'}
+          {expanded ? t('收起证据') : t('为什么这么说？看证据')}
         </ThemedText>
       </Pressable>
     </View>

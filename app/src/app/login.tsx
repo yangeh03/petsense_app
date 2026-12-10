@@ -17,6 +17,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Shadows, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 const USER_EMOJIS = ['🧑‍🌾', '🧑‍🎓', '👩‍💻', '🧑‍🍳', '🧑‍🚀', '🦊', '🐨', '🐼'];
 
@@ -29,6 +30,7 @@ export default function LoginScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { login, register } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
@@ -60,9 +62,9 @@ export default function LoginScreen() {
       // 网络层失败（请求未到达服务器）与业务错误（账号/密码）分开提示
       const message = exc instanceof Error ? exc.message : '';
       if (/network|fetch|timeout|abort/i.test(message) || !(exc instanceof Error)) {
-        setError('网络连接失败，请检查网络后重试');
+        setError(t('网络连接失败，请检查网络后重试'));
       } else {
-        setError(message || '登录失败，请重试');
+        setError(message || t('登录失败，请重试'));
       }
     } finally {
       setBusy(false);
@@ -78,7 +80,7 @@ export default function LoginScreen() {
     >
       {/* 头部：关闭 + 标题 */}
       <View style={[styles.header, { paddingTop: insets.top + Spacing.two }]}>
-        <Pressable onPress={close} hitSlop={10} accessibilityLabel="关闭">
+        <Pressable onPress={close} hitSlop={10} accessibilityLabel={t('关闭')}>
           <SymbolView
             name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
             size={26}
@@ -86,7 +88,7 @@ export default function LoginScreen() {
           />
         </Pressable>
         <ThemedText type="subtitle" style={styles.title}>
-          {mode === 'login' ? '欢迎回来' : '加入 PetSense'}
+          {mode === 'login' ? t('欢迎回来') : t('加入 PetSense')}
         </ThemedText>
         <View style={{ width: 26 }} />
       </View>
@@ -118,7 +120,7 @@ export default function LoginScreen() {
                     type="smallBold"
                     style={selected ? { color: theme.tintForeground } : undefined}
                   >
-                    {item === 'login' ? '登录' : '注册'}
+                    {item === 'login' ? t('登录') : t('注册')}
                   </ThemedText>
                 </View>
               </Pressable>
@@ -129,7 +131,7 @@ export default function LoginScreen() {
         <TextInput
           value={username}
           onChangeText={setUsername}
-          placeholder="账号（2–20 位中文 / 字母 / 数字 / 下划线）"
+          placeholder={t('账号（2–20 位中文 / 字母 / 数字 / 下划线）')}
           placeholderTextColor={theme.textSecondary}
           autoCapitalize="none"
           style={[styles.field, { color: theme.text, borderColor: theme.backgroundSelected }]}
@@ -139,14 +141,14 @@ export default function LoginScreen() {
             <TextInput
               value={displayName}
               onChangeText={setDisplayName}
-              placeholder="昵称（默认同账号）"
+              placeholder={t('昵称（默认同账号）')}
               placeholderTextColor={theme.textSecondary}
               maxLength={20}
               style={[styles.field, { color: theme.text, borderColor: theme.backgroundSelected }]}
             />
             <View style={styles.emojiRow}>
               <ThemedText type="small" themeColor="textSecondary">
-                头像
+                {t('头像')}
               </ThemedText>
               <ScrollView
                 horizontal
@@ -175,7 +177,7 @@ export default function LoginScreen() {
         <TextInput
           value={password}
           onChangeText={setPassword}
-          placeholder="密码（6–72 位）"
+          placeholder={t('密码（6–72 位）')}
           placeholderTextColor={theme.textSecondary}
           secureTextEntry
           style={[styles.field, { color: theme.text, borderColor: theme.backgroundSelected }]}
@@ -205,7 +207,7 @@ export default function LoginScreen() {
               type="smallBold"
               style={{ color: canSubmit ? theme.onTint : theme.textSecondary }}
             >
-              {mode === 'login' ? '登录' : '注册并登录'}
+              {mode === 'login' ? t('登录') : t('注册并登录')}
             </ThemedText>
           )}
         </Pressable>

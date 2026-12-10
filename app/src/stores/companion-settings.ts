@@ -6,8 +6,13 @@
 
 import { create } from 'zustand';
 
+import { t } from '@/i18n';
 import { fetchAssistantSettings, type CompanionSettings } from '@/services/api';
 
+/**
+ * 默认助手名。它同时是服务端下发的设定值（会被存下来），
+ * 所以这里保持中文原文不变：存储与接口口径不随界面语言变化。
+ */
 const DEFAULTS: CompanionSettings = {
   assistantName: '照料助手',
   ownerTitle: null,
@@ -34,7 +39,13 @@ export const useCompanionSettingsStore = create<CompanionSettingsState>((set) =>
   },
 }));
 
-/** 助手显示名（未加载时用默认「照料助手」）。 */
+/**
+ * 助手显示名（未加载时用默认「照料助手」）。
+ *
+ * 存储值不翻译（服务端口径），但「仍是默认名」这一种情况按界面语言显示；
+ * 用户自己改过的名字原样显示。
+ */
 export function assistantDisplayName(settings: CompanionSettings): string {
-  return settings.assistantName?.trim() || DEFAULTS.assistantName;
+  const name = settings.assistantName?.trim() || DEFAULTS.assistantName;
+  return name === DEFAULTS.assistantName ? t('照料助手') : name;
 }

@@ -1,10 +1,11 @@
 import { DOG_MAP_SNAPSHOT } from '../generated/dog-map-data';
 
+import { t } from '@/i18n';
 import type { DogMapPoint, DogMapPointTuple, DogMapSnapshot } from '@/types/dog-map';
 
 /** 上游未命名路段在界面上的展示名；数据里保留原始名称。 */
 export function dogMapPointName(point: Pick<DogMapPoint, 'name'>): string {
-  return /^unnamed_/.test(point.name) ? '未命名道路' : point.name;
+  return /^unnamed_/.test(point.name) ? t('未命名道路') : point.name;
 }
 
 /** 展开生成文件的紧凑行；标签按源页面的「、」分隔。 */

@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { clockTime } from '@/services/observation-view';
 import { groupSoundEvents } from '@/services/sound-view';
 import type { SoundEvent } from '@/types/observations';
 
 export function SoundTimeline({ events }: { events: SoundEvent[] }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [showAll, setShowAll] = useState(false);
   const [expanded, setExpanded] = useState<number | null>(null);
   const records = groupSoundEvents(events);
@@ -15,7 +17,7 @@ export function SoundTimeline({ events }: { events: SoundEvent[] }) {
     <View>
       {!records.length && (
         <ThemedText type="small" themeColor="textSecondary">
-          暂无声音记录
+          {t('暂无声音记录')}
         </ThemedText>
       )}
       {(showAll ? records : records.slice(0, 3)).map((record) => (
@@ -36,7 +38,10 @@ export function SoundTimeline({ events }: { events: SoundEvent[] }) {
           </Pressable>
           {expanded === record.id && (
             <ThemedText type="small" themeColor="textSecondary" style={styles.detail}>
-              记录时间 {clockTime(record.startedAt)}—{clockTime(record.lastSeenAt)}
+              {t('记录时间 {start}—{end}', {
+                start: clockTime(record.startedAt),
+                end: clockTime(record.lastSeenAt),
+              })}
             </ThemedText>
           )}
         </View>
@@ -48,7 +53,7 @@ export function SoundTimeline({ events }: { events: SoundEvent[] }) {
           style={styles.more}
         >
           <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-            {showAll ? '收起' : '更多记录'}
+            {showAll ? t('收起') : t('更多记录')}
           </ThemedText>
         </Pressable>
       )}

@@ -20,6 +20,7 @@ import { timeAgo } from '@/components/social/post-card';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import {
   addReply,
   deleteComment,
@@ -57,6 +58,7 @@ export function CommentSheet({
 }) {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const [comments, setComments] = useState<PostComment[]>([]);
@@ -140,17 +142,17 @@ export function CommentSheet({
             roots.some((item) => item.id === focusCommentId) ||
             (loadedReplies ?? []).some((item) => item.id === focusCommentId);
           setHighlightId(found ? focusCommentId : null);
-          setFocusNote(found ? '' : '这条评论可能已删除，或在更早的评论中');
+          setFocusNote(found ? '' : t('这条评论可能已删除，或在更早的评论中'));
         }
         setLoadError('');
       })
       .catch(() => {
-        if (!stale()) setLoadError('评论加载失败');
+        if (!stale()) setLoadError(t('评论加载失败'));
       })
       .finally(() => {
         if (!stale()) setLoading(false);
       });
-  }, [post, focusCommentId]);
+  }, [post, focusCommentId, t]);
 
   // 父组件用 key={post.id} 重挂载，这里只需异步拉取评论
   useEffect(() => {
@@ -248,7 +250,7 @@ export function CommentSheet({
       onCommented(post.id, -1);
       setDraft(body);
       setReplyTarget(target);
-      setError(exc instanceof Error ? exc.message : '评论发送失败，请重试');
+      setError(exc instanceof Error ? exc.message : t('评论发送失败，请重试'));
     } finally {
       setSending(false);
     }
@@ -275,7 +277,7 @@ export function CommentSheet({
       setReplies((current) => ({ ...current, [rootId]: data.comments }));
       setReplyCursors((current) => ({ ...current, [rootId]: data.page.nextCursor }));
     } catch {
-      setError('回复加载失败，请重试');
+      setError(t('回复加载失败，请重试'));
     } finally {
       setLoadingReplies(null);
     }
@@ -298,7 +300,7 @@ export function CommentSheet({
       }));
       setReplyCursors((current) => ({ ...current, [rootId]: data.page.nextCursor }));
     } catch {
-      setError('更多回复加载失败，请重试');
+      setError(t('更多回复加载失败，请重试'));
     } finally {
       setLoadingReplies(null);
     }
@@ -306,10 +308,10 @@ export function CommentSheet({
 
   const remove = (comment: PostComment) => {
     if (!post) return;
-    Alert.alert('删除评论？', '删除后无法恢复。', [
-      { text: '取消', style: 'cancel' },
+    Alert.alert(t('删除评论？'), t('删除后无法恢复。'), [
+      { text: t('取消'), style: 'cancel' },
       {
-        text: '删除',
+        text: t('删除'),
         style: 'destructive',
         onPress: () => {
           void deleteComment(comment.id)
@@ -354,7 +356,7 @@ export function CommentSheet({
               }
               onCommented(post.id, -1);
             })
-            .catch((exc) => setError(exc instanceof Error ? exc.message : '删除失败，请重试'));
+            .catch((exc) => setError(exc instanceof Error ? exc.message : t('删除失败，请重试')));
         },
       },
     ]);
@@ -375,7 +377,7 @@ export function CommentSheet({
         <Pressable
           onPress={() => openAuthor(comment)}
           style={[styles.avatar, { backgroundColor: theme.tintBackground }]}
-          accessibilityLabel={`查看 ${comment.display_name} 的主页`}
+          accessibilityLabel={t('查看 {name} 的主页', { name: comment.display_name })}
         >
           <ThemedText style={{ fontSize: 16 }}>{comment.avatar_emoji || '🙂'}</ThemedText>
         </Pressable>
@@ -384,7 +386,7 @@ export function CommentSheet({
             <ThemedText type="smallBold">{comment.display_name}</ThemedText>
           </Pressable>
           <ThemedText type="small" themeColor="textSecondary">
-            {comment.deleted ? '原评论已删除' : comment.body}
+            {comment.deleted ? t('原评论已删除') : comment.body}
           </ThemedText>
           <View style={styles.actions}>
             <ThemedText
@@ -392,25 +394,25 @@ export function CommentSheet({
               themeColor="textSecondary"
               accessibilityLabel={new Date(comment.created_at).toLocaleString()}
             >
-              {timeAgo(comment.created_at)}
+              {timeAgo(comment.created_at, t)}
             </ThemedText>
             {pending ? (
               <ThemedText type="small" themeColor="textSecondary">
-                发送中…
+                {t('发送中…')}
               </ThemedText>
             ) : (
               <>
                 {!comment.deleted && (
                   <Pressable onPress={() => setReplyTarget(comment)}>
                     <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                      回复
+                      {t('回复')}
                     </ThemedText>
                   </Pressable>
                 )}
                 {user?.id === comment.user_id && !comment.deleted && (
                   <Pressable onPress={() => remove(comment)}>
                     <ThemedText type="small" style={{ color: theme.danger }}>
-                      删除
+                      {t('删除')}
                     </ThemedText>
                   </Pressable>
                 )}
@@ -432,7 +434,7 @@ export function CommentSheet({
           style={styles.backdropTouch}
           onPress={onClose}
           accessible={false}
-          accessibilityLabel="关闭评论"
+          accessibilityLabel={t('关闭评论')}
         >
           <ThemedView
             onStartShouldSetResponder={() => true}
@@ -443,7 +445,7 @@ export function CommentSheet({
           >
             <View style={[styles.grabber, { backgroundColor: theme.backgroundSelected }]} />
             <ThemedText type="smallBold" style={styles.title}>
-              评论
+              {t('评论@title')}
             </ThemedText>
             {!!focusNote && (
               <ThemedText type="small" themeColor="textSecondary">
@@ -457,24 +459,24 @@ export function CommentSheet({
             >
               {loading ? (
                 <ThemedText type="small" themeColor="textSecondary">
-                  加载中…
+                  {t('加载中…')}
                 </ThemedText>
               ) : loadError ? (
                 <Pressable
                   onPress={retryLoad}
                   style={styles.empty}
-                  accessibilityLabel="重新加载评论"
+                  accessibilityLabel={t('重新加载评论')}
                 >
                   <ThemedText type="small" style={{ color: theme.danger }}>
                     {loadError}
                   </ThemedText>
                   <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                    点击重试
+                    {t('点击重试')}
                   </ThemedText>
                 </Pressable>
               ) : comments.length === 0 ? (
                 <ThemedText type="small" themeColor="textSecondary" style={styles.empty}>
-                  还没有评论，来说点什么吧
+                  {t('还没有评论，来说点什么吧')}
                 </ThemedText>
               ) : (
                 comments.map((comment) => {
@@ -507,8 +509,8 @@ export function CommentSheet({
                         >
                           <ThemedText type="small" style={{ color: theme.tintForeground }}>
                             {replies[comment.id]
-                              ? '收起回复'
-                              : `查看 ${comment.reply_count ?? 0} 条回复`}
+                              ? t('收起回复')
+                              : t('查看 {count} 条回复', { count: comment.reply_count ?? 0 })}
                           </ThemedText>
                         </Pressable>
                       )}
@@ -519,7 +521,7 @@ export function CommentSheet({
                           style={styles.replyToggle}
                         >
                           <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                            {loadingReplies === comment.id ? '加载中…' : '加载更多回复'}
+                            {loadingReplies === comment.id ? t('加载中…') : t('加载更多回复')}
                           </ThemedText>
                         </Pressable>
                       )}
@@ -541,11 +543,11 @@ export function CommentSheet({
                         ]);
                         setNextCursor(data.page.nextCursor);
                       })
-                      .catch(() => setError('更多评论加载失败，请重试'));
+                      .catch(() => setError(t('更多评论加载失败，请重试')));
                   }}
                 >
                   <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                    加载更多评论
+                    {t('加载更多评论')}
                   </ThemedText>
                 </Pressable>
               )}
@@ -558,7 +560,7 @@ export function CommentSheet({
             {!!replyTarget && (
               <Pressable onPress={() => setReplyTarget(null)}>
                 <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                  回复 {replyTarget.display_name} · 取消
+                  {t('回复 {name} · 取消', { name: replyTarget.display_name })}
                 </ThemedText>
               </Pressable>
             )}
@@ -569,7 +571,7 @@ export function CommentSheet({
                   setDraft(value);
                   pendingMutation.current = null;
                 }}
-                placeholder={user ? '友善地留言…' : '登录后评论'}
+                placeholder={user ? t('友善地留言…') : t('登录后评论')}
                 placeholderTextColor={theme.textSecondary}
                 style={[styles.input, { color: theme.text }]}
                 maxLength={300}
@@ -589,7 +591,7 @@ export function CommentSheet({
                   type="smallBold"
                   style={{ color: draft.trim() ? theme.onTint : theme.textSecondary }}
                 >
-                  {sending ? '发送中' : '发送'}
+                  {sending ? t('发送中') : t('发送')}
                 </ThemedText>
               </Pressable>
             </View>

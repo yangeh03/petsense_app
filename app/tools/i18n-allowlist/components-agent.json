@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "file": "src/components/agent/markdown.ts",
+      "literal": "【爱宠】",
+      "reason": "服务端回复正文里的发言人标记，按协议原样匹配，不随界面语言翻译"
+    },
+    {
+      "file": "src/components/agent/markdown.ts",
+      "literal": "【照料助手】",
+      "reason": "服务端回复正文里的发言人标记，按协议原样匹配，不随界面语言翻译"
+    },
+    {
+      "file": "src/components/agent/change-card.tsx",
+      "literal": "实际",
+      "reason": "services/agent-change.ts 的 evidenceRows 行标签，用作取值用的内部标识（展示文案另走 t('实际')）"
+    },
+    {
+      "file": "src/components/agent/change-card.tsx",
+      "literal": "对比",
+      "reason": "services/agent-change.ts 的 evidenceRows 行标签，用作取值用的内部标识（展示文案另走 t('对比')）"
+    }
+  ]
+}

@@ -30,6 +30,7 @@ import {
 } from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
 
+import { t } from '@/i18n';
 import { getToken, request } from '@/services/api';
 import { readInboxItemId, resolveInboxDeepLink } from '@/services/inbox-deep-link';
 
@@ -43,7 +44,7 @@ function within<T>(operation: Promise<T>, milliseconds = 10_000): Promise<T> {
   return Promise.race([
     operation,
     new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('通知服务暂时没有响应')), milliseconds);
+      timer = setTimeout(() => reject(new Error(t('通知服务暂时没有响应'))), milliseconds);
     }),
   ]).finally(() => clearTimeout(timer));
 }
@@ -302,12 +303,12 @@ export async function enablePush(): Promise<PushStatus> {
       enabled: false,
       permission: 'unavailable',
       registration: 'none',
-      message: '当前版本仅在 iOS 支持原生推送，Android 与 Web 请继续使用站内收件箱。',
+      message: t('当前版本仅在 iOS 支持原生推送，Android 与 Web 请继续使用站内收件箱。'),
     };
   }
   const session = getToken();
   const checkSession = () => {
-    if (!session || session !== getToken()) throw new Error('登录状态已变化，请重新操作');
+    if (!session || session !== getToken()) throw new Error(t('登录状态已变化，请重新操作'));
   };
   // 服务端闸门没开就不申请系统权限：不弹权限框，如实说明状态
   let server: PushServerStatus | null = null;
@@ -323,7 +324,7 @@ export async function enablePush(): Promise<PushStatus> {
       enabled: false,
       permission: await readPermissionStatus(),
       registration: 'error',
-      message: '暂时读不到通知设置，请稍后重试。站内收件箱照常。',
+      message: t('暂时读不到通知设置，请稍后重试。站内收件箱照常。'),
     };
   }
   if (server && !server.gates?.ios) {
@@ -333,7 +334,7 @@ export async function enablePush(): Promise<PushStatus> {
       enabled: false,
       permission: await readPermissionStatus(),
       registration: 'none',
-      message: '推送暂未开放（服务端开关关闭）。站内收件箱照常。',
+      message: t('推送暂未开放（服务端开关关闭）。站内收件箱照常。'),
     };
   }
   checkSession();
@@ -352,8 +353,8 @@ export async function enablePush(): Promise<PushStatus> {
       enabled: false,
       message:
         permission === 'denied'
-          ? '系统通知权限已被拒绝。可在「设置 → 通知」里重新允许。站内收件箱不受影响。'
-          : '暂时拿不到系统通知权限，稍后可重试。站内收件箱不受影响。',
+          ? t('系统通知权限已被拒绝。可在「设置 → 通知」里重新允许。站内收件箱不受影响。')
+          : t('暂时拿不到系统通知权限，稍后可重试。站内收件箱不受影响。'),
     };
   }
   const token = await fetchExpoPushToken();
@@ -365,7 +366,7 @@ export async function enablePush(): Promise<PushStatus> {
       enabled: false,
       permission,
       registration: 'error',
-      message: '暂时拿不到推送凭证，请稍后重试。站内收件箱照常。',
+      message: t('暂时拿不到推送凭证，请稍后重试。站内收件箱照常。'),
     };
   }
   const installationId = await getInstallationId();
@@ -385,7 +386,7 @@ export async function enablePush(): Promise<PushStatus> {
       enabled: true,
       permission,
       registration: 'registered',
-      message: '已开启。关键设备提醒和委托回信会推送到这台设备。',
+      message: t('已开启。关键设备提醒和委托回信会推送到这台设备。'),
     };
   } catch {
     return {
@@ -394,7 +395,7 @@ export async function enablePush(): Promise<PushStatus> {
       enabled: false,
       permission,
       registration: 'error',
-      message: '注册失败，请稍后重试。站内收件箱不受影响。',
+      message: t('注册失败，请稍后重试。站内收件箱不受影响。'),
     };
   }
 }
@@ -408,7 +409,7 @@ export async function disablePush(): Promise<PushStatus> {
       enabled: false,
       permission: 'unavailable',
       registration: 'none',
-      message: '当前版本仅在 iOS 支持原生推送，Android 与 Web 请继续使用站内收件箱。',
+      message: t('当前版本仅在 iOS 支持原生推送，Android 与 Web 请继续使用站内收件箱。'),
     };
   }
   await pushApi.setEnabled(false);
@@ -418,7 +419,7 @@ export async function disablePush(): Promise<PushStatus> {
     enabled: false,
     permission: await readPermissionStatus(),
     registration: 'none',
-    message: '已关闭。站内收件箱仍然照常。',
+    message: t('已关闭。站内收件箱仍然照常。'),
   };
 }
 
@@ -432,7 +433,7 @@ export async function readPushStatus(): Promise<PushStatus> {
       enabled: false,
       permission: 'unavailable',
       registration: 'none',
-      message: '当前版本仅在 iOS 支持原生推送，Android 与 Web 请继续使用站内收件箱。',
+      message: t('当前版本仅在 iOS 支持原生推送，Android 与 Web 请继续使用站内收件箱。'),
     };
   }
   const permission = await readPermissionStatus();
@@ -453,12 +454,12 @@ export async function readPushStatus(): Promise<PushStatus> {
       permission,
       registration: receivable ? 'registered' : 'none',
       message: !server.gates?.ios
-        ? '推送暂未开放。站内收件箱照常。'
+        ? t('推送暂未开放。站内收件箱照常。')
         : permission === 'denied' || permission === 'revoked'
-          ? '系统通知已关闭，可在系统设置中允许。站内收件箱照常。'
+          ? t('系统通知已关闭，可在系统设置中允许。站内收件箱照常。')
           : enabled
-            ? '已开启。关键设备提醒和委托回信会推送到这台设备。'
-            : '未开启。站内收件箱仍然照常。',
+            ? t('已开启。关键设备提醒和委托回信会推送到这台设备。')
+            : t('未开启。站内收件箱仍然照常。'),
     };
   } catch {
     return {
@@ -467,7 +468,7 @@ export async function readPushStatus(): Promise<PushStatus> {
       enabled: false,
       permission,
       registration: 'error',
-      message: '暂时读不到通知设置，请稍后重试。站内收件箱照常。',
+      message: t('暂时读不到通知设置，请稍后重试。站内收件箱照常。'),
     };
   }
 }

@@ -25,6 +25,7 @@ import {
   uploadAgentImage,
   type AgentTurn,
 } from '@/services/agent';
+import { useTranslation } from '@/i18n';
 import { ApiError, fetchDashboard, getToken } from '@/services/api';
 import { scrollRestorePlan } from '@/services/chat-restore';
 import {
@@ -155,6 +156,7 @@ export function useAgentChat(
   user: { id: number } | null,
   options: { requestedId: number | null; paused: boolean },
 ) {
+  const { t } = useTranslation();
   const { requestedId, paused } = options;
   const userId = user?.id ?? null;
   const router = useRouter();
@@ -233,7 +235,10 @@ export function useAgentChat(
         const gone = error instanceof ApiError && error.status === 404;
         useAgentChatStore
           .getState()
-          .setError(id, gone ? '这个会话已经不存在了' : '暂时没能取回这个会话的聊天，点这里重试');
+          .setError(
+            id,
+            gone ? t('这个会话已经不存在了') : t('暂时没能取回这个会话的聊天，点这里重试'),
+          );
       } finally {
         loading.current.delete(id);
         if (currentSession()) {
@@ -243,7 +248,7 @@ export function useAgentChat(
         }
       }
     },
-    [userId],
+    [userId, t],
   );
 
   /** 落地规则（spec §6.1）：没有指定会话也没有当前会话时，选一个或新建一个，并把 id 写回 URL */
@@ -268,12 +273,12 @@ export function useAgentChat(
       router.setParams({ conversationId: String(id) });
     } catch {
       if (!!session && getToken() === session) {
-        useAgentChatStore.getState().setPageError('没能打开会话，点这里重试');
+        useAgentChatStore.getState().setPageError(t('没能打开会话，点这里重试'));
       }
     } finally {
       landing.current = false;
     }
-  }, [openConversation, requestedId, router, userId]);
+  }, [openConversation, requestedId, router, userId, t]);
 
   const refreshList = useCallback(async () => {
     const state = useAgentChatStore.getState();
@@ -328,9 +333,9 @@ export function useAgentChat(
       useAgentChatStore.getState().setPageError('');
     } catch {
       if (!currentSession()) return;
-      useAgentChatStore.getState().setPageError('暂时没能取回我们的聊天，点这里重试');
+      useAgentChatStore.getState().setPageError(t('暂时没能取回我们的聊天，点这里重试'));
     }
-  }, [userId, loadConversation]);
+  }, [userId, loadConversation, t]);
 
   const reloadRef = useRef(reload);
   useEffect(() => {
@@ -541,38 +546,42 @@ export function useAgentChat(
   }, [focused, paused, userId, activeUnread, markRead]);
 
   /** W07：单张上传（选中即传，失败标红可重试；服务端内容寻址，重试零成本） */
-  const uploadOne = useCallback(async (attachment: AgentAttachment, conversationId: number) => {
-    const session = getToken();
-    const currentSession = () => !!session && getToken() === session;
-    const state = useAgentChatStore.getState();
-    if (!state.petId || !attachment.localUri) {
-      state.updateAttachment(conversationId, attachment.key, { status: 'failed' });
-      return;
-    }
-    try {
-      const meta = await uploadAgentImage(state.petId, {
-        uri: attachment.localUri,
-        name: 'photo.jpg',
-        type: 'image/jpeg',
-      });
-      if (!currentSession()) return;
-      useAgentChatStore.getState().updateAttachment(conversationId, attachment.key, {
-        imageId: meta.id,
-        width: meta.width ?? attachment.width,
-        height: meta.height ?? attachment.height,
-        status: 'done',
-        failReason: undefined,
-      });
-    } catch (error) {
-      if (!currentSession()) return;
-      // 服务端结构化消息如实透出（如超配额「请先清理历史图片」），网络失败用通用文案
-      const reason = error instanceof ApiError ? error.message : '图片上传失败，请检查网络后重试';
-      useAgentChatStore.getState().updateAttachment(conversationId, attachment.key, {
-        status: 'failed',
-        failReason: reason,
-      });
-    }
-  }, []);
+  const uploadOne = useCallback(
+    async (attachment: AgentAttachment, conversationId: number) => {
+      const session = getToken();
+      const currentSession = () => !!session && getToken() === session;
+      const state = useAgentChatStore.getState();
+      if (!state.petId || !attachment.localUri) {
+        state.updateAttachment(conversationId, attachment.key, { status: 'failed' });
+        return;
+      }
+      try {
+        const meta = await uploadAgentImage(state.petId, {
+          uri: attachment.localUri,
+          name: 'photo.jpg',
+          type: 'image/jpeg',
+        });
+        if (!currentSession()) return;
+        useAgentChatStore.getState().updateAttachment(conversationId, attachment.key, {
+          imageId: meta.id,
+          width: meta.width ?? attachment.width,
+          height: meta.height ?? attachment.height,
+          status: 'done',
+          failReason: undefined,
+        });
+      } catch (error) {
+        if (!currentSession()) return;
+        // 服务端结构化消息如实透出（如超配额「请先清理历史图片」），网络失败用通用文案
+        const reason =
+          error instanceof ApiError ? error.message : t('图片上传失败，请检查网络后重试');
+        useAgentChatStore.getState().updateAttachment(conversationId, attachment.key, {
+          status: 'failed',
+          failReason: reason,
+        });
+      }
+    },
+    [t],
+  );
 
   /** W07：相册（多选）/拍照（单张）→ 压缩（1280/q0.8，D2）→ 逐张上传，附件属于当前会话 */
   const pickImages = useCallback(
@@ -768,7 +777,7 @@ export function useAgentChat(
           latest.setReplyTo(request.conversation, request.replyTo);
           latest.setReplyToMessage(request.conversation, request.replyToMessage);
           if (attachments.length) latest.addAttachments(request.conversation, attachments);
-          latest.setError(request.conversation, '暂时没能确认送达，原话和图片已保留，可以重试');
+          latest.setError(request.conversation, t('暂时没能确认送达，原话和图片已保留，可以重试'));
           return;
         }
       }
@@ -778,7 +787,7 @@ export function useAgentChat(
     } finally {
       if (currentSession()) useAgentChatStore.getState().setBusy(pending.conversation, false);
     }
-  }, []);
+  }, [t]);
 
   /** 双 Agent 群聊：只重跑这一轮里失败的那条发言，成功的保留不动（服务端 409 时以拉齐结果为准） */
   const retryTurn = useCallback(
@@ -804,10 +813,10 @@ export function useAgentChat(
           if (owner !== null) void loadConversation(owner, true);
           return;
         }
-        if (owner !== null) latest.setError(owner, '暂时没能重新发送，稍后再试');
+        if (owner !== null) latest.setError(owner, t('暂时没能重新发送，稍后再试'));
       }
     },
-    [loadConversation],
+    [loadConversation, t],
   );
 
   const loadOlder = useCallback(async () => {
@@ -824,10 +833,10 @@ export function useAgentChat(
       useAgentChatStore.getState().prependOlder(id, data.turns);
     } catch {
       if (currentSession() && id !== null) {
-        useAgentChatStore.getState().setError(id, '更早的聊天暂时没取回来');
+        useAgentChatStore.getState().setError(id, t('更早的聊天暂时没取回来'));
       }
     }
-  }, []);
+  }, [t]);
 
   /** 以下 setter 只作用于当前会话 */
   const setDraft = useCallback((value: string) => {

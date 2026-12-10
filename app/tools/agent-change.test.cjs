@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const ts = require('typescript');
 
+const { i18nStub } = require('./helpers/i18n-stub.cjs');
 function load(file, dependencies = {}) {
   const module = { exports: {} };
   vm.runInNewContext(
@@ -14,7 +15,7 @@ function load(file, dependencies = {}) {
     {
       module,
       exports: module.exports,
-      require: (name) => dependencies[name],
+      require: (name) => (name === '@/i18n' ? i18nStub : dependencies[name]),
       setTimeout,
       clearTimeout,
       setInterval: () => 0,

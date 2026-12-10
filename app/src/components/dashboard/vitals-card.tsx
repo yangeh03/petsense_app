@@ -5,6 +5,7 @@ import { MiniSparkline } from '@/components/dashboard/mini-sparkline';
 import { ThemedText } from '@/components/themed-text';
 import { Shadows } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { clockTime } from '@/services/observation-view';
 import { formatVital, selectEnvTemp, selectVitals } from '@/services/vitals-view';
 import type { MetricKey, MetricSummary, ObservationBucket } from '@/types/observations';
@@ -32,6 +33,7 @@ export function VitalsCard({
   onOpenCollar: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [explanationOpen, setExplanationOpen] = useState(false);
   const vitals = selectVitals({ health, current, daily, series, buckets });
   const envTemp = selectEnvTemp({ health, current, daily });
@@ -40,7 +42,7 @@ export function VitalsCard({
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
       <View style={styles.rowBetween}>
-        <ThemedText style={styles.sectionTitle}>健康体征</ThemedText>
+        <ThemedText style={styles.sectionTitle}>{t('健康体征')}</ThemedText>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: explanationOpen }}
@@ -48,13 +50,13 @@ export function VitalsCard({
           style={styles.tap}
         >
           <ThemedText type="small" style={{ color: theme.tintForeground }}>
-            {explanationOpen ? '收起说明' : '测量说明'}
+            {explanationOpen ? t('收起说明') : t('测量说明')}
           </ThemedText>
         </Pressable>
       </View>
       {liveInvalid && (
         <ThemedText type="small" themeColor="textSecondary">
-          项圈在线，传感器暂未读到有效读数，请检查佩戴贴合。
+          {t('项圈在线，传感器暂未读到有效读数，请检查佩戴贴合。')}
         </ThemedText>
       )}
       <View style={styles.vitals}>
@@ -71,7 +73,7 @@ export function VitalsCard({
             ]}
           >
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {vital.label}
+              {t(vital.label)}
             </ThemedText>
             <View style={styles.valueRow}>
               <ThemedText
@@ -89,7 +91,10 @@ export function VitalsCard({
             <MiniSparkline
               points={vital.points}
               metric={vital.key}
-              accessibilityLabel={`${vital.label}近期趋势，${vital.points.length} 个数据点`}
+              accessibilityLabel={t('{label}近期趋势，{count} 个数据点', {
+                label: t(vital.label),
+                count: vital.points.length,
+              })}
             />
             <ThemedText
               type="small"
@@ -100,7 +105,7 @@ export function VitalsCard({
             >
               {vital.today
                 ? `${formatVital(vital.today.min, vital.decimals)}–${formatVital(vital.today.max, vital.decimals)}`
-                : '今日暂无统计'}
+                : t('今日暂无统计')}
             </ThemedText>
           </View>
         ))}
@@ -113,19 +118,19 @@ export function VitalsCard({
             { color: theme.warningForeground, backgroundColor: theme.tintBackground },
           ]}
         >
-          温度读数偏高，请先核对佩戴和传感器状态。
+          {t('温度读数偏高，请先核对佩戴和传感器状态。')}
         </ThemedText>
       )}
       {(envTemp !== null || updatedAt !== null) && (
         <View style={[styles.subrow, { backgroundColor: theme.background }]}>
           {envTemp !== null && (
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              环境 {envTemp.value.toFixed(1)}℃
+              {t('环境 {value}℃', { value: envTemp.value.toFixed(1) })}
             </ThemedText>
           )}
           {updatedAt !== null && (
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              最近更新 {clockTime(updatedAt)}
+              {t('最近更新 {time}', { time: clockTime(updatedAt) })}
             </ThemedText>
           )}
         </View>
@@ -133,11 +138,13 @@ export function VitalsCard({
       {explanationOpen && (
         <View style={[styles.explanation, { backgroundColor: theme.background }]}>
           <ThemedText type="small" themeColor="textSecondary">
-            数值下方为今日最小–最大区间；温度来自项圈传感器，不等同于体温。趋势线在实时在线时显示最近读数，离线时显示当日小时均值。
+            {t(
+              '数值下方为今日最小–最大区间；温度来自项圈传感器，不等同于体温。趋势线在实时在线时显示最近读数，离线时显示当日小时均值。',
+            )}
           </ThemedText>
           <Pressable accessibilityRole="button" onPress={onOpenCollar} style={styles.tap}>
             <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-              查看项圈状态 ›
+              {t('查看项圈状态 ›')}
             </ThemedText>
           </Pressable>
         </View>

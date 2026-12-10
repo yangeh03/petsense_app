@@ -9,22 +9,12 @@ import { useRouter } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation } from '@/i18n';
 import type { AgentTaskResultBlock } from '@/services/agent';
 import { degradedLetterLabel, degradedLetterNotice, evidenceRows } from '@/services/agent-change';
 
-const KIND_LABELS: Record<AgentTaskResultBlock['kind'], string> = {
-  reminder: '委托提醒',
-  letter: '委托回信',
-  degraded_letter: '委托回信（未完成评估）',
-};
-const PLAN_KIND_LABELS: Record<AgentTaskResultBlock['planKind'], string> = {
-  fact_watch: '事实观察',
-  comparison: '个人比较',
-  scheduled_review: '定时回顾',
-};
-
 function formatDeadline(iso: string): string {
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(dateLocale(), {
     timeZone: 'Asia/Shanghai',
     month: 'numeric',
     day: 'numeric',
@@ -36,11 +26,22 @@ function formatDeadline(iso: string): string {
 
 export function TaskResultCard({ block }: { block: AgentTaskResultBlock }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const evidence = block.changeEvidence ?? [];
   const hasEvidence = evidence.length > 0;
   const title =
-    block.kind === 'degraded_letter' ? degradedLetterLabel(hasEvidence) : KIND_LABELS[block.kind];
+    block.kind === 'degraded_letter'
+      ? degradedLetterLabel(hasEvidence)
+      : block.kind === 'reminder'
+        ? t('委托提醒')
+        : t('委托回信');
+  const planKind =
+    block.planKind === 'fact_watch'
+      ? t('事实观察')
+      : block.planKind === 'comparison'
+        ? t('个人比较')
+        : t('定时回顾');
   return (
     <View
       style={[
@@ -60,8 +61,11 @@ export function TaskResultCard({ block }: { block: AgentTaskResultBlock }) {
             {block.title ? `：${block.title}` : ''}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {PLAN_KIND_LABELS[block.planKind]} · 第 {block.version} 版 · 截止{' '}
-            {formatDeadline(block.deadlineAt)}
+            {t('{planKind} · 第 {version} 版 · 截止 {deadline}', {
+              planKind,
+              version: block.version,
+              deadline: formatDeadline(block.deadlineAt),
+            })}
           </ThemedText>
         </View>
       </View>
@@ -73,7 +77,7 @@ export function TaskResultCard({ block }: { block: AgentTaskResultBlock }) {
       {evidence.map((evidence) => (
         <View key={evidence.evidenceId} style={styles.evidence}>
           <ThemedText type="smallBold">
-            {evidence.dimension ?? '个人变化'}
+            {evidence.dimension ?? t('个人变化')}
             {evidence.slotLabel ? ` · ${evidence.slotLabel}` : ''} · {evidence.date}
           </ThemedText>
           {evidenceRows(evidence).map((row) => (
@@ -94,7 +98,7 @@ export function TaskResultCard({ block }: { block: AgentTaskResultBlock }) {
         style={styles.link}
       >
         <ThemedText type="small" style={{ color: theme.tintForeground }}>
-          在委托簿查看这项委托
+          {t('在委托簿查看这项委托')}
         </ThemedText>
         <SymbolView
           name={{ ios: 'arrow.up.right', android: 'north_east', web: 'north_east' }}

@@ -10,6 +10,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { ThemedText } from '@/components/themed-text';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 import { parseAgentMarkdown, type MarkdownSpan } from './markdown';
 
@@ -72,6 +73,7 @@ export function AgentMarkdownText({
 /** 仅补显新增的正文。历史消息首帧全量展示，模型改写时直接采用新正文。 */
 export function AgentReplyText({ text, pending }: { text: string; pending: boolean }) {
   const reducedMotion = useReducedMotion();
+  const { t } = useTranslation();
   const [shown, setShown] = useState(text);
   const visible = !reducedMotion && text.startsWith(shown) ? shown : text;
 
@@ -90,7 +92,7 @@ export function AgentReplyText({ text, pending }: { text: string; pending: boole
 
   return (
     <AgentMarkdownText
-      text={visible || (pending ? '正在接话…' : '')}
+      text={visible || (pending ? t('正在接话…') : '')}
       streaming={pending || visible !== text}
     />
   );

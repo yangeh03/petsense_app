@@ -7,6 +7,7 @@
  */
 
 import { createPost, createStory } from '@/services/api';
+import { t } from '@/i18n';
 import {
   nextPendingId,
   useSocialPendingStore,
@@ -149,7 +150,7 @@ export function publishPost(entry: PendingPost): void {
     .catch((exc) => {
       useSocialPendingStore
         .getState()
-        .patchPost(entry.id, { status: 'failed', error: errorText(exc, '发布失败，请重试') });
+        .patchPost(entry.id, { status: 'failed', error: errorText(exc, t('发布失败，请重试')) });
     });
 }
 
@@ -174,7 +175,7 @@ export function publishStory(entry: PendingStory): void {
     .catch((exc) => {
       useSocialPendingStore
         .getState()
-        .patchStory(entry.id, { status: 'failed', error: errorText(exc, '发布失败，请重试') });
+        .patchStory(entry.id, { status: 'failed', error: errorText(exc, t('发布失败，请重试')) });
     });
 }
 

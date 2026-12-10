@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { absoluteUrl } from '@/services/api';
 import { PET_AVATARS, PET_SPECIES, type PetDraft, type PetErrors } from '@/services/pet-profile';
 import type { SocialPet } from '@/types/social';
@@ -26,6 +27,7 @@ export function PetProfileForm({
   onPickPhoto: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const photoUri =
     draft.avatarMode === 'photo'
       ? draft.photo?.uri
@@ -39,7 +41,7 @@ export function PetProfileForm({
   return (
     <>
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        <ThemedText type="smallBold">宠物头像</ThemedText>
+        <ThemedText type="smallBold">{t('宠物头像')}</ThemedText>
         <View style={styles.avatarRow}>
           <View style={[styles.avatar, { backgroundColor: theme.tintBackground }]}>
             {photoUri ? (
@@ -56,11 +58,11 @@ export function PetProfileForm({
               style={[styles.smallButton, { backgroundColor: theme.tintBackground }]}
             >
               <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                {picking ? '正在选择…' : '选择照片'}
+                {picking ? t('正在选择…') : t('选择照片')}
               </ThemedText>
             </Pressable>
             <ThemedText type="small" themeColor="textSecondary">
-              JPG、PNG 或 WebP，最大 10MB
+              {t('JPG、PNG 或 WebP，最大 10MB')}
             </ThemedText>
           </View>
         </View>
@@ -73,12 +75,12 @@ export function PetProfileForm({
             }
           >
             <ThemedText type="small" style={{ color: theme.tintForeground }}>
-              恢复已保存头像
+              {t('恢复已保存头像')}
             </ThemedText>
           </Pressable>
         )}
         <ThemedText type="small" themeColor="textSecondary">
-          或使用默认头像
+          {t('或使用默认头像')}
         </ThemedText>
         <View style={styles.chips}>
           {PET_AVATARS.map((emoji) => {
@@ -88,7 +90,7 @@ export function PetProfileForm({
                 key={emoji}
                 disabled={disabled}
                 accessibilityRole="button"
-                accessibilityLabel={`使用默认头像 ${emoji}`}
+                accessibilityLabel={t('使用默认头像 {emoji}', { emoji })}
                 accessibilityState={{ selected }}
                 onPress={() => onChange({ avatarMode: 'emoji', avatarEmoji: emoji, photo: null })}
                 style={[
@@ -105,7 +107,7 @@ export function PetProfileForm({
           })}
         </View>
         <ThemedText type="small" themeColor="textSecondary">
-          默认头像会替换照片；首页已有的数字形象仍可能展示。修改会在保存后生效。
+          {t('默认头像会替换照片；首页已有的数字形象仍可能展示。修改会在保存后生效。')}
         </ThemedText>
         {!!errors.avatar && (
           <ThemedText type="small" style={{ color: theme.danger }}>
@@ -117,7 +119,7 @@ export function PetProfileForm({
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
         <View style={styles.labelRow}>
           <ThemedText type="smallBold">
-            名字 <ThemedText style={{ color: theme.danger }}>*</ThemedText>
+            {t('名字')} <ThemedText style={{ color: theme.danger }}>*</ThemedText>
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {Array.from(draft.name.trim()).length}/20
@@ -127,8 +129,8 @@ export function PetProfileForm({
           value={draft.name}
           onChangeText={(name) => onChange({ name })}
           editable={!disabled}
-          accessibilityLabel="宠物名字"
-          placeholder="它叫什么名字？"
+          accessibilityLabel={t('宠物名字')}
+          placeholder={t('它叫什么名字？')}
           placeholderTextColor={theme.textSecondary}
           returnKeyType="done"
           style={inputStyle}
@@ -138,7 +140,7 @@ export function PetProfileForm({
             {errors.name}
           </ThemedText>
         )}
-        <ThemedText type="smallBold">物种</ThemedText>
+        <ThemedText type="smallBold">{t('物种')}</ThemedText>
         <View style={styles.chips}>
           {PET_SPECIES.map((item) => {
             const selected = draft.species === item.id;
@@ -167,7 +169,7 @@ export function PetProfileForm({
                 ]}
               >
                 <ThemedText type="smallBold">
-                  {item.emoji} {item.label}
+                  {item.emoji} {t(item.label)}
                 </ThemedText>
               </Pressable>
             );
@@ -180,9 +182,9 @@ export function PetProfileForm({
         )}
         <View style={styles.labelRow}>
           <ThemedText type="smallBold">
-            品种{' '}
+            {t('品种')}{' '}
             <ThemedText type="small" themeColor="textSecondary">
-              （选填）
+              {t('（选填）')}
             </ThemedText>
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
@@ -193,8 +195,8 @@ export function PetProfileForm({
           value={draft.breed}
           onChangeText={(breed) => onChange({ breed })}
           editable={!disabled}
-          accessibilityLabel="宠物品种"
-          placeholder="例如：中华田园犬"
+          accessibilityLabel={t('宠物品种')}
+          placeholder={t('例如：中华田园犬')}
           placeholderTextColor={theme.textSecondary}
           returnKeyType="done"
           style={inputStyle}
@@ -206,9 +208,9 @@ export function PetProfileForm({
         )}
         <View style={styles.labelRow}>
           <ThemedText type="smallBold">
-            生日{' '}
+            {t('生日')}{' '}
             <ThemedText type="small" themeColor="textSecondary">
-              （选填）
+              {t('（选填）')}
             </ThemedText>
           </ThemedText>
         </View>
@@ -216,7 +218,7 @@ export function PetProfileForm({
           value={draft.birthDate}
           onChangeText={(birthDate) => onChange({ birthDate })}
           editable={!disabled}
-          accessibilityLabel="宠物生日"
+          accessibilityLabel={t('宠物生日')}
           placeholder="2023-09-10 / 2023-09 / 2023"
           placeholderTextColor={theme.textSecondary}
           returnKeyType="done"
@@ -228,7 +230,7 @@ export function PetProfileForm({
           </ThemedText>
         )}
         <ThemedText type="small" themeColor="textSecondary">
-          只知道大概也没关系：填到年或月即可，展示为「约 N 岁」，之后可以随时补精确日期。
+          {t('只知道大概也没关系：填到年或月即可，展示为「约 N 岁」，之后可以随时补精确日期。')}
         </ThemedText>
       </View>
     </>

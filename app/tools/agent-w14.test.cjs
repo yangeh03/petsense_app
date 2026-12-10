@@ -7,7 +7,8 @@ const {
   visibleReplyText,
 } = require('../src/components/agent/markdown.ts');
 const { scrollRestorePlan } = require('../src/services/chat-restore.ts');
-const { careStatusLabel } = require('../src/services/care-labels.ts');
+// care-labels 现在依赖 @/i18n：Node 的原生 require 解析不了别名，改用共享加载器（自带中文模式 i18n 桩）。
+const { careStatusLabel } = require('./helpers/load-ts.cjs').load('services/care-labels.ts');
 
 test('single-asterisk pairs become italic without the asterisks (W14 F2)', () => {
   assert.deepEqual(parseInline('结论。*来源：广州市气象台*'), [

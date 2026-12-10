@@ -4,14 +4,38 @@ import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationParams } from '@/i18n';
 import { chartSegments, trendScale } from '@/services/observation-view';
 import type { MetricKey, ObservationPeriod, Observations } from '@/types/observations';
 
-const METRICS: { key: MetricKey; name: string; unit: string; decimals: number }[] = [
-  { key: 'heartRate', name: '心率', unit: 'bpm', decimals: 0 },
-  { key: 'spo2', name: '血氧', unit: '%', decimals: 0 },
-  { key: 'bodyTemp', name: '传感器温度', unit: '℃', decimals: 1 },
+type Translate = (key: string, params?: TranslationParams) => string;
+
+const METRICS: { key: MetricKey; unit: string; decimals: number }[] = [
+  { key: 'heartRate', unit: 'bpm', decimals: 0 },
+  { key: 'spo2', unit: '%', decimals: 0 },
+  { key: 'bodyTemp', unit: '℃', decimals: 1 },
 ];
+
+/** 指标名：模块级只放中文原文，翻译在渲染时按语境取。 */
+function metricName(key: MetricKey, t: Translate): string {
+  if (key === 'heartRate') return t('心率');
+  if (key === 'spo2') return t('血氧');
+  return t('传感器温度');
+}
+
+/** 统计口径标签：平均 / 最低 / 最高。 */
+function summaryName(key: 'avg' | 'min' | 'max', t: Translate): string {
+  if (key === 'avg') return t('平均');
+  if (key === 'min') return t('最低');
+  return t('最高');
+}
+
+/** 时间范围标签：24 小时 / 7 天 / 30 天。 */
+function periodName(period: ObservationPeriod, t: Translate): string {
+  if (period === 'day') return t('24小时');
+  if (period === 'week') return t('7天');
+  return t('30天');
+}
 
 export function TrendPanel({
   data,
@@ -25,6 +49,7 @@ export function TrendPanel({
   busy: boolean;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [metric, setMetric] = useState<MetricKey>('heartRate');
   const [selection, setSelection] = useState<{
@@ -61,14 +86,14 @@ export function TrendPanel({
         style={styles.heading}
       >
         <View style={styles.titleGroup}>
-          <ThemedText style={styles.title}>健康趋势</ThemedText>
+          <ThemedText style={styles.title}>{t('健康趋势')}</ThemedText>
         </View>
         <ThemedText style={{ color: theme.tintForeground }}>{open ? '−' : '＋'}</ThemedText>
       </Pressable>
       {open && (
         <View style={styles.body}>
           <View style={styles.row}>
-            {(['day', 'week', 'month'] as const).map((value, index) => (
+            {(['day', 'week', 'month'] as const).map((value) => (
               <Pressable
                 key={value}
                 accessibilityRole="button"
@@ -83,7 +108,7 @@ export function TrendPanel({
                   type="smallBold"
                   style={{ color: period === value ? theme.tint : theme.textSecondary }}
                 >
-                  {['24小时', '7天', '30天'][index]}
+                  {periodName(value, t)}
                 </ThemedText>
               </Pressable>
             ))}
@@ -104,7 +129,7 @@ export function TrendPanel({
                   type="small"
                   style={{ color: item.key === metric ? theme.text : theme.textSecondary }}
                 >
-                  {item.name}
+                  {metricName(item.key, t)}
                 </ThemedText>
               </Pressable>
             ))}
@@ -114,7 +139,9 @@ export function TrendPanel({
               <Svg
                 width={width}
                 height={height}
-                accessibilityLabel={`${config.name}历史均值，缺失时段断开`}
+                accessibilityLabel={t('{metric}历史均值，缺失时段断开', {
+                  metric: metricName(config.key, t),
+                })}
               >
                 {[0, 1, 2].map((index) => (
                   <SvgText
@@ -161,7 +188,7 @@ export function TrendPanel({
               </Svg>
             ) : (
               <ThemedText type="small" themeColor="textSecondary">
-                {!validPeriod && busy ? '正在加载趋势…' : '这个时段还没有有效读数'}
+                {!validPeriod && busy ? t('正在加载趋势…') : t('这个时段还没有有效读数')}
               </ThemedText>
             )}
           </View>
@@ -181,7 +208,7 @@ export function TrendPanel({
               <View style={styles.axis}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="上一时段"
+                  accessibilityLabel={t('上一时段')}
                   disabled={selectedIndex <= 0}
                   onPress={() => moveSelection(selectedIndex - 1)}
                   style={styles.navigation}
@@ -189,12 +216,12 @@ export function TrendPanel({
                   <ThemedText
                     style={{ color: selectedIndex <= 0 ? theme.textSecondary : theme.tint }}
                   >
-                    ‹ 上一时段
+                    {t('‹ 上一时段')}
                   </ThemedText>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="下一时段"
+                  accessibilityLabel={t('下一时段')}
                   disabled={selectedIndex >= values.length - 1}
                   onPress={() => moveSelection(selectedIndex + 1)}
                   style={styles.navigation}
@@ -204,29 +231,29 @@ export function TrendPanel({
                       color: selectedIndex >= values.length - 1 ? theme.textSecondary : theme.tint,
                     }}
                   >
-                    下一时段 ›
+                    {t('下一时段 ›')}
                   </ThemedText>
                 </Pressable>
               </View>
               <ThemedText type="smallBold">
                 {selected.label} ·{' '}
                 {selectedMetric?.avg === null
-                  ? '没有有效读数'
+                  ? t('没有有效读数')
                   : `${selectedMetric?.avg?.toFixed(config.decimals)} ${config.unit}`}
               </ThemedText>
               {!!selectedMetric?.count && (
                 <ThemedText type="small" themeColor="textSecondary">
-                  该时段均值 · {selectedMetric.count}个有效读数
+                  {t('该时段均值 · {count}个有效读数', { count: selectedMetric.count })}
                 </ThemedText>
               )}
             </View>
           )}
           {summary && summary.count > 0 && (
             <View style={styles.stats}>
-              {(['avg', 'min', 'max'] as const).map((key, index) => (
+              {(['avg', 'min', 'max'] as const).map((key) => (
                 <View key={key} style={styles.stat}>
                   <ThemedText type="small" themeColor="textSecondary">
-                    {['平均', '最低', '最高'][index]}
+                    {summaryName(key, t)}
                   </ThemedText>
                   <ThemedText type="smallBold">
                     {summary[key]?.toFixed(config.decimals)}{' '}
@@ -237,8 +264,8 @@ export function TrendPanel({
             </View>
           )}
           <ThemedText type="small" themeColor="textSecondary">
-            {period === 'day' ? '小时均值' : '日均值'}
-            {summary?.count ? ` · ${summary.count}个有效读数` : ''}
+            {period === 'day' ? t('小时均值') : t('日均值')}
+            {summary?.count ? t(' · {count}个有效读数', { count: summary.count }) : ''}
           </ThemedText>
         </View>
       )}

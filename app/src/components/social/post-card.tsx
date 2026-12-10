@@ -6,8 +6,13 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Shadows, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+// timeAgo 由调用方传入组件的 t：React Compiler 会把同文件本地函数的调用结果按参数缓存，
+// 若在函数内部读模块级 translate，切换语言后不会重算（实测社区卡片时间戳停在旧语言）。
+import { useTranslation, type TranslationParams } from '@/i18n';
 import { isProtectedSocialMedia, socialImageSource } from '@/services/api';
 import type { Post } from '@/types/social';
+
+type Translate = (key: string, params?: TranslationParams) => string;
 
 /** 点赞/评论数格式化：千位缩写（1.2k），对齐 ins 观感 */
 function formatCount(value: number): string {
@@ -46,23 +51,24 @@ export function PostCard({
   onRetryPending?: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const liked = post.liked_by_me;
   const canDelete = post.isMine && !!onDelete && !pending;
 
   const openMenu = () => {
     if (!canDelete) return;
     Alert.alert(post.display_name, undefined, [
-      ...(onEdit ? [{ text: '编辑帖子', onPress: () => onEdit(post) }] : []),
+      ...(onEdit ? [{ text: t('编辑帖子'), onPress: () => onEdit(post) }] : []),
       {
-        text: '删除帖子',
+        text: t('删除帖子'),
         style: 'destructive',
         onPress: () =>
-          Alert.alert('删除帖子？', '删除后无法恢复。', [
-            { text: '取消', style: 'cancel' },
-            { text: '删除', style: 'destructive', onPress: () => onDelete?.(post) },
+          Alert.alert(t('删除帖子？'), t('删除后无法恢复。'), [
+            { text: t('取消'), style: 'cancel' },
+            { text: t('删除'), style: 'destructive', onPress: () => onDelete?.(post) },
           ]),
       },
-      { text: '取消', style: 'cancel' },
+      { text: t('取消'), style: 'cancel' },
     ]);
   };
 
@@ -74,7 +80,7 @@ export function PostCard({
           style={styles.authorLink}
           onPress={() => onOpenAuthor(post)}
           accessibilityRole="button"
-          accessibilityLabel={`查看 ${post.display_name} 的主页`}
+          accessibilityLabel={t('查看 {name} 的主页', { name: post.display_name })}
         >
           <View style={[styles.authorAvatar, { backgroundColor: theme.tintBackground }]}>
             <ThemedText style={{ fontSize: 20 }}>{post.avatar_emoji || '🙂'}</ThemedText>
@@ -86,8 +92,8 @@ export function PostCard({
             <ThemedText type="small" themeColor="textSecondary" style={styles.meta}>
               {post.pet_name ? `${post.pet_emoji || '🐾'} ${post.pet_name} · ` : ''}
               {post.location_text ? `${post.location_text} · ` : ''}
-              {timeAgo(post.created_at)}
-              {post.updated_at ? ' · 已编辑' : ''}
+              {timeAgo(post.created_at, t)}
+              {post.updated_at ? t(' · 已编辑') : ''}
             </ThemedText>
           </View>
         </Pressable>
@@ -95,7 +101,7 @@ export function PostCard({
           <Pressable
             onPress={openMenu}
             hitSlop={8}
-            accessibilityLabel="更多操作"
+            accessibilityLabel={t('更多操作')}
             accessibilityRole="button"
             style={styles.moreButton}
           >
@@ -113,8 +119,8 @@ export function PostCard({
           onPress={() => onOpenPost?.(post)}
           accessibilityLabel={
             (post.media?.length ?? 0) > 1
-              ? `查看帖子详情，共 ${post.media!.length} 张图片`
-              : '查看帖子详情'
+              ? t('查看帖子详情，共 {count} 张图片', { count: post.media!.length })
+              : t('查看帖子详情')
           }
           style={styles.imageWrap}
         >
@@ -148,7 +154,7 @@ export function PostCard({
       )}
 
       {post.caption ? (
-        <Pressable onPress={() => onOpenPost?.(post)} accessibilityLabel="阅读帖子全文">
+        <Pressable onPress={() => onOpenPost?.(post)} accessibilityLabel={t('阅读帖子全文')}>
           <ThemedText type="small" style={styles.caption} numberOfLines={expanded ? undefined : 4}>
             {post.caption}
           </ThemedText>
@@ -162,10 +168,10 @@ export function PostCard({
           accessibilityRole={pending === 'failed' ? 'button' : 'text'}
           accessibilityLabel={
             pending === 'failed'
-              ? '发布失败，点击重试'
+              ? t('发布失败，点击重试')
               : pending === 'syncing'
-                ? '发布成功，正在同步'
-                : '正在发布，稍后会自动出现在这里'
+                ? t('发布成功，正在同步')
+                : t('正在发布，稍后会自动出现在这里')
           }
           style={styles.pendingRow}
         >
@@ -180,10 +186,10 @@ export function PostCard({
           />
           <ThemedText type="small" themeColor={pending === 'failed' ? 'danger' : 'textSecondary'}>
             {pending === 'failed'
-              ? '发布失败，点此重试'
+              ? t('发布失败，点此重试')
               : pending === 'syncing'
-                ? '发布成功，正在同步…'
-                : '正在发布…'}
+                ? t('发布成功，正在同步…')
+                : t('正在发布…')}
           </ThemedText>
         </Pressable>
       ) : null}
@@ -198,7 +204,7 @@ export function PostCard({
             }}
             label={formatCount(post.likes)}
             color={liked ? theme.danger : theme.textSecondary}
-            accessibilityLabel={liked ? '取消点赞' : '点赞'}
+            accessibilityLabel={liked ? t('取消点赞') : t('点赞')}
             onPress={() => onLike(post)}
             disabled={!!pending}
           />
@@ -210,7 +216,7 @@ export function PostCard({
             }}
             label={formatCount(post.comments_count)}
             color={theme.textSecondary}
-            accessibilityLabel="评论"
+            accessibilityLabel={t('评论')}
             onPress={() => onOpenComments(post)}
             disabled={!!pending}
           />
@@ -224,7 +230,7 @@ export function PostCard({
               }}
               label=""
               color={post.bookmarked_by_me ? theme.tint : theme.textSecondary}
-              accessibilityLabel={post.bookmarked_by_me ? '取消收藏' : '收藏帖子'}
+              accessibilityLabel={post.bookmarked_by_me ? t('取消收藏') : t('收藏帖子')}
               onPress={() => onBookmark(post)}
               disabled={!!pending}
             />
@@ -273,14 +279,14 @@ function ActionIcon({
   );
 }
 
-export function timeAgo(iso: string) {
+export function timeAgo(iso: string, t: Translate) {
   const seconds = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
-  if (seconds < 60) return '刚刚';
+  if (seconds < 60) return t('刚刚');
   const minutes = seconds / 60;
-  if (minutes < 60) return `${Math.floor(minutes)} 分钟前`;
+  if (minutes < 60) return t('{minutes} 分钟前', { minutes: Math.floor(minutes) });
   const hours = minutes / 60;
-  if (hours < 24) return `${Math.floor(hours)} 小时前`;
-  return `${Math.floor(hours / 24)} 天前`;
+  if (hours < 24) return t('{hours} 小时前', { hours: Math.floor(hours) });
+  return t('{days} 天前', { days: Math.floor(hours / 24) });
 }
 
 const styles = StyleSheet.create({

@@ -17,6 +17,7 @@ import {
   thresholdUnitLabel,
 } from '@/components/agent/task-threshold';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation, type TranslationParams } from '@/i18n';
 import {
   BASELINE_STRATEGY_OPTIONS,
   requiresStrategyChoice,
@@ -33,26 +34,35 @@ import {
 } from '@/services/agent';
 import { useAgentChatStore } from '@/stores/agent-chat';
 
+type Translate = (key: string, params?: TranslationParams) => string;
+
 type DecisionConflict = { proposal?: AgentProposal; turn?: AgentTurn | null };
 
 const SH_TZ = 'Asia/Shanghai';
-const KIND_LABELS: Record<AgentTaskPlan['kind'], string> = {
-  fact_watch: '事实观察',
-  comparison: '个人比较',
-  scheduled_review: '定时回顾',
-};
-const ACTION_LABELS: Record<AgentTaskChangeFields['action'], string> = {
-  create: '新建委托',
-  update: '修改委托',
-  renew: '续期委托',
-  pause: '暂停委托',
-  resume: '恢复委托',
-  cancel: '取消委托',
-};
-const FEATURE_LABELS = { actions: '走动', sounds: '声音事件' } as const;
+
+function planKindLabel(kind: AgentTaskPlan['kind'], t: Translate): string {
+  if (kind === 'fact_watch') return t('事实观察');
+  if (kind === 'comparison') return t('个人比较');
+  return t('定时回顾');
+}
+
+function actionLabel(action: AgentTaskChangeFields['action'], t: Translate): string {
+  if (action === 'create') return t('新建委托');
+  if (action === 'update') return t('修改委托');
+  if (action === 'renew') return t('续期委托');
+  if (action === 'pause') return t('暂停委托');
+  if (action === 'resume') return t('恢复委托');
+  return t('取消委托');
+}
+
+function featureLabel(feature: string, t: Translate): string {
+  if (feature === 'actions') return t('走动');
+  if (feature === 'sounds') return t('声音事件');
+  return '';
+}
 
 function formatLocal(iso: string): string {
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(dateLocale(), {
     timeZone: SH_TZ,
     month: 'numeric',
     day: 'numeric',
@@ -73,7 +83,7 @@ function shanghaiEndOfDay(offsetDays: number): string {
   return new Date(end).toISOString().replace('.000Z', '+08:00');
 }
 
-function deadlinePresets(): { label: string; value: string }[] {
+function deadlinePresets(t: Translate): { label: string; value: string }[] {
   const now = new Date();
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: SH_TZ, dateStyle: 'short' }).format(
     now,
@@ -82,50 +92,51 @@ function deadlinePresets(): { label: string; value: string }[] {
   const weekDayIndex = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0=周日
   const daysToSunday = (7 - weekDayIndex) % 7 || 7;
   return [
-    { label: '明天结束', value: shanghaiEndOfDay(1) },
-    { label: '3 天后', value: shanghaiEndOfDay(3) },
-    { label: '本周日结束', value: shanghaiEndOfDay(daysToSunday) },
-    { label: '7 天后', value: shanghaiEndOfDay(7) },
+    { label: t('明天结束'), value: shanghaiEndOfDay(1) },
+    { label: t('3 天后'), value: shanghaiEndOfDay(3) },
+    { label: t('本周日结束'), value: shanghaiEndOfDay(daysToSunday) },
+    { label: t('7 天后'), value: shanghaiEndOfDay(7) },
   ];
 }
 
-function conditionText(plan: AgentTaskPlan): string | null {
+function conditionText(plan: AgentTaskPlan, t: Translate): string | null {
   if (!plan.condition) return null;
-  const feature = plan.feature ? FEATURE_LABELS[plan.feature] : '';
+  const feature = plan.feature ? featureLabel(plan.feature, t) : '';
   return `${feature} ${conditionSummary(plan.condition)}`;
 }
 
 type PlanRow = { label: string; value: string; stacked?: boolean };
 
-function planRows(plan: AgentTaskPlan): PlanRow[] {
+function planRows(plan: AgentTaskPlan, t: Translate): PlanRow[] {
   const rows: PlanRow[] = [
-    { label: '类型', value: KIND_LABELS[plan.kind] },
+    { label: t('类型'), value: planKindLabel(plan.kind, t) },
     // 整句的关注内容左对齐单独成行：右对齐会把它挤成左缘参差的多行
-    { label: '关注', value: plan.question, stacked: true },
+    { label: t('关注@plan'), value: plan.question, stacked: true },
   ];
-  const condition = conditionText(plan);
-  if (condition) rows.push({ label: '提醒条件', value: condition });
+  const condition = conditionText(plan, t);
+  if (condition) rows.push({ label: t('提醒条件'), value: condition });
   if (plan.comparison) {
     rows.push({
-      label: '比较方向',
-      value: plan.comparison.band === 'below' ? '低于它的平时范围' : '高于它的平时范围',
+      label: t('比较方向'),
+      value: plan.comparison.band === 'below' ? t('低于它的平时范围') : t('高于它的平时范围'),
     });
   }
   // 时区写在标签里：跟着时间放在一行会被从 Asia/Shanghai 中间断开
   rows.push({
-    label: '观察窗口（上海时间）',
+    label: t('观察窗口（上海时间）'),
     value: `${formatLocal(plan.startAt)} – ${formatLocal(plan.deadlineAt)}`,
   });
   if (requiresStrategyChoice(plan)) {
     rows.push({
-      label: '基线选择',
-      value: '需要你选：等基线就绪，或先记录绝对事实',
+      label: t('基线选择'),
+      value: t('需要你选：等基线就绪，或先记录绝对事实'),
       stacked: true,
     });
   } else if (plan.baselineStrategy) {
     rows.push({
-      label: '基线选择',
-      value: plan.baselineStrategy === 'wait_baseline' ? '等基线就绪后开始比较' : '先按事实观察',
+      label: t('基线选择'),
+      value:
+        plan.baselineStrategy === 'wait_baseline' ? t('等基线就绪后开始比较') : t('先按事实观察'),
     });
   }
   return rows;
@@ -139,13 +150,14 @@ export function TaskProposalCard({
   proposal: AgentProposal;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const applyTurn = useAgentChatStore((state) => state.applyTurn);
   const fields = proposal.fields as unknown as AgentTaskChangeFields;
   const plan = fields.plan ?? null;
-  const presets = useMemo(() => deadlinePresets(), []);
+  const presets = useMemo(() => deadlinePresets(t), [t]);
   // 阈值按自然单位显示（走动=分钟，声音=次数）且保精度；未编辑就原样保留（task-threshold.ts）
   const [threshold, setThreshold] = useState(
     plan?.condition ? thresholdDisplayValue(plan.condition) : '',
@@ -167,7 +179,7 @@ export function TaskProposalCard({
     if (busy || proposal.status !== 'pending' || petId == null) return;
     // 未选口径不许确认：校验要在进入忙碌态之前（提前 return 会跳过 finally，按钮将卡死）
     if (action === 'confirm' && choiceRequired && !strategyChoice) {
-      setError('请先选择「等基线就绪」或「先记录绝对事实」');
+      setError(t('请先选择「等基线就绪」或「先记录绝对事实」'));
       return;
     }
     setBusy(true);
@@ -188,7 +200,7 @@ export function TaskProposalCard({
           return;
         }
       }
-      setError(exc instanceof Error && exc.message ? exc.message : '操作失败，请稍后再试');
+      setError(exc instanceof Error && exc.message ? exc.message : t('操作失败，请稍后再试'));
     } finally {
       setBusy(false);
     }
@@ -206,7 +218,7 @@ export function TaskProposalCard({
         // 只在用户真的改过阈值时才覆盖数值；非法输入中止提交，不静默改值
         const value = thresholdToValue(plan.condition, threshold);
         if (value === null) {
-          setError('阈值需填非负数字');
+          setError(t('阈值需填非负数字'));
           setBusy(false);
           return;
         }
@@ -219,7 +231,7 @@ export function TaskProposalCard({
       await submitAgentProposalEdit(petId, proposal.id, patch as Partial<AgentTaskPlan>);
       setEditing(false); // 新候选由 WS/409 响应刷新旧卡；确认最新版本即可
     } catch (exc) {
-      setError(exc instanceof Error && exc.message ? exc.message : '修改没能提交，请再试');
+      setError(exc instanceof Error && exc.message ? exc.message : t('修改没能提交，请再试'));
     } finally {
       setBusy(false);
     }
@@ -228,12 +240,12 @@ export function TaskProposalCard({
   const statusText =
     proposal.status === 'confirmed'
       ? fields.action === 'cancel'
-        ? '已取消委托'
-        : '已生效'
+        ? t('已取消委托')
+        : t('已生效')
       : proposal.status === 'rejected'
-        ? '已拒绝'
+        ? t('已拒绝')
         : proposal.status === 'superseded'
-          ? '已有新候选'
+          ? t('已有新候选')
           : null;
   const editable = proposal.status === 'pending' && plan;
 
@@ -251,7 +263,7 @@ export function TaskProposalCard({
           size={16}
         />
         <ThemedText type="smallBold" style={styles.headText}>
-          {ACTION_LABELS[fields.action]}
+          {actionLabel(fields.action, t)}
           {plan ? `：${plan.title}` : ''}
         </ThemedText>
         {statusText ? (
@@ -267,7 +279,7 @@ export function TaskProposalCard({
       </View>
       {plan ? (
         <>
-          {planRows(plan).map((row) =>
+          {planRows(plan, t).map((row) =>
             row.stacked ? (
               <View key={row.label} style={styles.rowStacked}>
                 <ThemedText type="small" themeColor="textSecondary">
@@ -289,19 +301,25 @@ export function TaskProposalCard({
         </>
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
-          {fields.taskId ? `委托 #${fields.taskId}（第 ${fields.expectedVersion} 版）` : ''}
+          {fields.taskId
+            ? t('委托 #{id}（第 {version} 版）', {
+                id: fields.taskId,
+                // 与原来的模板字符串一致：缺字段时同样显示 undefined
+                version: String(fields.expectedVersion),
+              })
+            : ''}
         </ThemedText>
       )}
       {editable && editing ? (
         <View style={[styles.editor, { borderColor: theme.backgroundSelected }]}>
           {plan.condition ? (
             <>
-              <ThemedText type="smallBold">调整提醒条件</ThemedText>
+              <ThemedText type="smallBold">{t('调整提醒条件')}</ThemedText>
               <View style={styles.optionRow}>
                 {(
                   [
-                    ['at_least', '达到或超过'],
-                    ['at_most', '不多于'],
+                    ['at_least', t('达到或超过')],
+                    ['at_most', t('不多于')],
                   ] as const
                 ).map(([value, label]) => (
                   <Pressable
@@ -324,8 +342,8 @@ export function TaskProposalCard({
               <View style={styles.optionRow}>
                 {(
                   [
-                    ['window', '整个期间累计'],
-                    ['daily', '按单日'],
+                    ['window', t('整个期间累计')],
+                    ['daily', t('按单日')],
                   ] as const
                 ).map(([value, label]) => (
                   <Pressable
@@ -346,7 +364,7 @@ export function TaskProposalCard({
                 ))}
               </View>
               <TextInput
-                accessibilityLabel="提醒阈值"
+                accessibilityLabel={t('提醒阈值')}
                 value={threshold}
                 onChangeText={(text) => {
                   setThreshold(text);
@@ -359,20 +377,22 @@ export function TaskProposalCard({
                 ]}
               />
               <ThemedText type="small" themeColor="textSecondary">
-                单位：{thresholdUnitLabel(plan.condition.metric)}
-                {plan.condition.metric === 'walkSeconds' ? '（走动）' : '（声音事件）'}
-                ，留空不改
+                {t('单位：{unit}{feature}，留空不改', {
+                  unit: thresholdUnitLabel(plan.condition.metric),
+                  feature:
+                    plan.condition.metric === 'walkSeconds' ? t('（走动）') : t('（声音事件）'),
+                })}
               </ThemedText>
             </>
           ) : null}
           {plan.baselineStrategy ? (
             <>
-              <ThemedText type="smallBold">基线选择</ThemedText>
+              <ThemedText type="smallBold">{t('基线选择')}</ThemedText>
               <View style={styles.optionRow}>
                 {(
                   [
-                    ['fact_first', '先按事实观察'],
-                    ['wait_baseline', '等基线就绪'],
+                    ['fact_first', t('先按事实观察')],
+                    ['wait_baseline', t('等基线就绪')],
                   ] as const
                 ).map(([value, label]) => (
                   <Pressable
@@ -394,7 +414,7 @@ export function TaskProposalCard({
               </View>
             </>
           ) : null}
-          <ThemedText type="smallBold">截止时间</ThemedText>
+          <ThemedText type="smallBold">{t('截止时间')}</ThemedText>
           <View style={styles.optionRow}>
             {presets.map((preset) => (
               <Pressable
@@ -417,7 +437,7 @@ export function TaskProposalCard({
           <View style={styles.actions}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="提交修改后的计划"
+              accessibilityLabel={t('提交修改后的计划')}
               disabled={busy}
               onPress={() => void resubmit()}
               style={[styles.primary, { backgroundColor: theme.tint, opacity: busy ? 0.6 : 1 }]}
@@ -426,7 +446,7 @@ export function TaskProposalCard({
                 <ActivityIndicator size="small" color={theme.onTint} />
               ) : (
                 <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                  按这版修改
+                  {t('按这版修改')}
                 </ThemedText>
               )}
             </Pressable>
@@ -437,7 +457,7 @@ export function TaskProposalCard({
               style={[styles.secondary, { borderColor: theme.backgroundSelected }]}
             >
               <ThemedText type="smallBold" themeColor="textSecondary">
-                收起
+                {t('收起')}
               </ThemedText>
             </Pressable>
           </View>
@@ -445,7 +465,7 @@ export function TaskProposalCard({
       ) : null}
       {choiceRequired && proposal.status === 'pending' ? (
         <View style={[styles.editor, { borderColor: theme.backgroundSelected }]}>
-          <ThemedText type="smallBold">个人基线还没就绪，请选一种方式</ThemedText>
+          <ThemedText type="smallBold">{t('个人基线还没就绪，请选一种方式')}</ThemedText>
           <View style={styles.optionRow}>
             {BASELINE_STRATEGY_OPTIONS.map((option) => (
               <Pressable
@@ -471,7 +491,7 @@ export function TaskProposalCard({
           </View>
           <ThemedText type="small" themeColor="textSecondary">
             {BASELINE_STRATEGY_OPTIONS.find((option) => option.value === strategyChoice)?.hint ??
-              '两种方式都用同一条已确认的截止时间；选「等基线」会在基线就绪后才开始比较。'}
+              t('两种方式都用同一条已确认的截止时间；选「等基线」会在基线就绪后才开始比较。')}
           </ThemedText>
         </View>
       ) : null}
@@ -479,7 +499,7 @@ export function TaskProposalCard({
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="确认委托"
+            accessibilityLabel={t('确认委托')}
             disabled={busy}
             onPress={() => void decide('confirm')}
             style={[styles.primary, { backgroundColor: theme.tint, opacity: busy ? 0.6 : 1 }]}
@@ -488,26 +508,27 @@ export function TaskProposalCard({
               <ActivityIndicator size="small" color={theme.onTint} />
             ) : (
               <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                {fields.action === 'cancel' ? '确认取消' : '就这样，开始吧'}
+                {fields.action === 'cancel' ? t('确认取消') : t('就这样，开始吧')}
               </ThemedText>
             )}
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={fields.action === 'cancel' ? '保留委托' : '不要'}
+            accessibilityLabel={fields.action === 'cancel' ? t('保留委托') : t('不要')}
             disabled={busy}
             onPress={() => void decide('reject')}
             style={[styles.secondary, { borderColor: theme.backgroundSelected }]}
           >
             <ThemedText type="smallBold" themeColor="textSecondary">
-              {fields.action === 'cancel' ? '先留着' : '不要'}
+              {fields.action === 'cancel' ? t('先留着') : t('不要')}
             </ThemedText>
           </Pressable>
         </View>
       ) : null}
       {!!error && (
         <ThemedText type="small" style={{ color: theme.danger }}>
-          {error}。候选还在，可以再试。
+          {error}
+          {t('。候选还在，可以再试。')}
         </ThemedText>
       )}
       {editable ? (
@@ -517,13 +538,13 @@ export function TaskProposalCard({
           style={styles.editToggle}
         >
           <ThemedText type="small" style={{ color: theme.tintForeground }}>
-            {editing ? '' : '想调整？改截止、阈值或基线选择'}
+            {editing ? '' : t('想调整？改截止、阈值或基线选择')}
           </ThemedText>
         </Pressable>
       ) : null}
       {proposal.status === 'pending' ? (
         <ThemedText type="small" themeColor="textSecondary">
-          更大的改动直接回复消息说明，它会重新出一版。确认后才开始观察。
+          {t('更大的改动直接回复消息说明，它会重新出一版。确认后才开始观察。')}
         </ThemedText>
       ) : null}
     </View>

@@ -20,6 +20,7 @@ import { BottomTabInset, Fonts, MaxContentWidth, Spacing } from '@/constants/the
 import { useAuth } from '@/hooks/use-auth';
 import { usePetChanges } from '@/hooks/use-pet-changes';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import {
   deletePost,
   fetchFeed,
@@ -38,6 +39,7 @@ export default function CommunityScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [scope, setScope] = useState<Scope>('discover');
   const [posts, setPosts] = useState<Post[]>([]);
@@ -105,7 +107,7 @@ export default function CommunityScreen() {
       })
       .catch((exc) => {
         if (current !== sequence.current) return;
-        setStoryError(exc instanceof Error ? exc.message : '故事加载失败');
+        setStoryError(exc instanceof Error ? exc.message : t('故事加载失败'));
       });
     try {
       const feed = await fetchFeed(undefined, { limit: 20, scope });
@@ -128,14 +130,14 @@ export default function CommunityScreen() {
     } catch (exc) {
       if (current !== sequence.current) return;
       setLoadedKey(currentKey);
-      setError(exc instanceof Error ? exc.message : '社区动态加载失败，请重试');
+      setError(exc instanceof Error ? exc.message : t('社区动态加载失败，请重试'));
     } finally {
       if (current === sequence.current) {
         setLoading(false);
         setRefreshing(false);
       }
     }
-  }, [scope, user, currentKey]);
+  }, [scope, user, currentKey, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -172,7 +174,7 @@ export default function CommunityScreen() {
       setNextCursor(data.page.nextCursor);
     } catch (exc) {
       if (current === sequence.current)
-        setPageError(exc instanceof Error ? exc.message : '加载更多失败');
+        setPageError(exc instanceof Error ? exc.message : t('加载更多失败'));
     } finally {
       setLoadingMore(false);
     }
@@ -196,7 +198,7 @@ export default function CommunityScreen() {
         ),
       );
     } catch (exc) {
-      Alert.alert('点赞失败', exc instanceof Error ? exc.message : '请重试');
+      Alert.alert(t('点赞失败'), exc instanceof Error ? exc.message : t('请重试'));
     } finally {
       pending.current.delete(key);
     }
@@ -220,7 +222,7 @@ export default function CommunityScreen() {
         ),
       );
     } catch (exc) {
-      Alert.alert('收藏失败', exc instanceof Error ? exc.message : '请重试');
+      Alert.alert(t('收藏失败'), exc instanceof Error ? exc.message : t('请重试'));
     } finally {
       pending.current.delete(key);
     }
@@ -233,7 +235,7 @@ export default function CommunityScreen() {
       if (current !== sequence.current) return;
       setPosts((current) => current.filter((item) => item.id !== post.id));
     } catch (exc) {
-      Alert.alert('删除失败', exc instanceof Error ? exc.message : '请重试');
+      Alert.alert(t('删除失败'), exc instanceof Error ? exc.message : t('请重试'));
     }
   };
 
@@ -252,25 +254,29 @@ export default function CommunityScreen() {
   const header = (
     <View style={styles.headerContent}>
       <View style={styles.headerRow}>
-        <ThemedText style={styles.title}>社区</ThemedText>
+        <ThemedText style={styles.title}>{t('社区')}</ThemedText>
         <View style={styles.headerActions}>
           <HeaderButton
-            label="发布动态"
+            label={t('发布动态')}
             name={{ ios: 'plus.circle', android: 'add_circle', web: 'add_circle' }}
             onPress={() => router.push('/create')}
           />
           <HeaderButton
-            label="搜索社区"
+            label={t('搜索社区')}
             name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
             onPress={() => router.push('/community-search')}
           />
           <HeaderButton
-            label="附近的人"
+            label={t('附近的人')}
             name={{ ios: 'location', android: 'location_on', web: 'location_on' }}
             onPress={() => router.push('/nearby')}
           />
           <HeaderButton
-            label={loadedKey === currentKey && unread ? `互动通知，${unread} 条未读` : '互动通知'}
+            label={
+              loadedKey === currentKey && unread
+                ? t('互动通知，{count} 条未读', { count: unread })
+                : t('互动通知')
+            }
             name={{ ios: 'bell', android: 'notifications_none', web: 'notifications_none' }}
             onPress={() => router.push('/social-inbox')}
             badge={loadedKey === currentKey ? unread : 0}
@@ -291,7 +297,7 @@ export default function CommunityScreen() {
               type="smallBold"
               style={{ color: item === scope ? theme.onTint : theme.textSecondary }}
             >
-              {item === 'discover' ? '发现' : '关注'}
+              {item === 'discover' ? t('发现') : t('关注')}
             </ThemedText>
           </Pressable>
         ))}
@@ -300,23 +306,23 @@ export default function CommunityScreen() {
         <Pressable
           onPress={() => void load()}
           style={[styles.banner, { backgroundColor: theme.backgroundSelected }]}
-          accessibilityLabel="刷新失败，点击重试"
+          accessibilityLabel={t('刷新失败，点击重试')}
         >
           <ThemedText type="small" style={{ color: theme.danger }}>
-            刷新失败：{error}
+            {t('刷新失败：{error}', { error })}
           </ThemedText>
           <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-            重试
+            {t('重试')}
           </ThemedText>
         </Pressable>
       )}
       <View style={styles.storyHeader}>
-        <ThemedText type="smallBold">故事</ThemedText>
+        <ThemedText type="smallBold">{t('故事@tray')}</ThemedText>
         {!!user && (
           <Pressable
             onPress={() => router.push('/story-create')}
             style={styles.storyCreate}
-            accessibilityLabel="发布故事"
+            accessibilityLabel={t('发布故事')}
           >
             <SymbolView
               name={{ ios: 'plus.circle', android: 'add_circle', web: 'add_circle' }}
@@ -324,7 +330,7 @@ export default function CommunityScreen() {
               tintColor={theme.tint}
             />
             <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-              发布故事
+              {t('发布故事')}
             </ThemedText>
           </Pressable>
         )}
@@ -340,7 +346,7 @@ export default function CommunityScreen() {
             <Pressable
               onPress={() => router.push(`/story?userId=${item.user_id}`)}
               style={styles.storyItem}
-              accessibilityLabel={`查看 ${item.display_name} 的故事`}
+              accessibilityLabel={t('查看 {name} 的故事', { name: item.display_name })}
             >
               <View
                 style={[
@@ -368,7 +374,7 @@ export default function CommunityScreen() {
         </ThemedText>
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
-          暂无有效故事
+          {t('暂无有效故事')}
         </ThemedText>
       )}
     </View>
@@ -420,12 +426,12 @@ export default function CommunityScreen() {
               >
                 {error ||
                   (scope === 'following'
-                    ? '还没有关注动态，去发现宠友吧'
-                    : '还没有帖子，来分享第一条动态')}
+                    ? t('还没有关注动态，去发现宠友吧')
+                    : t('还没有帖子，来分享第一条动态'))}
               </ThemedText>
               {!!error && (
                 <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                  点击重试
+                  {t('点击重试')}
                 </ThemedText>
               )}
             </Pressable>
@@ -435,7 +441,7 @@ export default function CommunityScreen() {
           pageError ? (
             <Pressable onPress={() => void loadMore()} style={styles.center}>
               <ThemedText type="small" style={{ color: theme.danger }}>
-                {pageError} · 点击重试
+                {t('{error} · 点击重试', { error: pageError })}
               </ThemedText>
             </Pressable>
           ) : loadingMore ? (

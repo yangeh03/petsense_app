@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { absoluteUrl, fetchAvatarTemplates } from '@/services/api';
 import type { PetAvatarTemplate } from '@/types/social';
 
@@ -18,6 +19,7 @@ export function AvatarTemplatePicker({
   onChange: (id: string | null) => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [templates, setTemplates] = useState<PetAvatarTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -32,7 +34,7 @@ export function AvatarTemplatePicker({
         setError('');
       })
       .catch(() => {
-        if (active) setError('动画目录暂时无法加载，已有选择会保留。');
+        if (active) setError(t('动画目录暂时无法加载，已有选择会保留。'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -40,19 +42,19 @@ export function AvatarTemplatePicker({
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, t]);
 
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-      <ThemedText type="smallBold">首页动画形象</ThemedText>
+      <ThemedText type="smallBold">{t('首页动画形象')}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        预设只改变首页动作动画，不会替换宠物照片或个人数字形象。
+        {t('预设只改变首页动作动画，不会替换宠物照片或个人数字形象。')}
       </ThemedText>
       {loading ? (
         <View style={styles.loading}>
           <ActivityIndicator color={theme.tint} />
           <ThemedText type="small" themeColor="textSecondary">
-            正在加载动画目录…
+            {t('正在加载动画目录…')}
           </ThemedText>
         </View>
       ) : error ? (
@@ -69,7 +71,7 @@ export function AvatarTemplatePicker({
             }}
           >
             <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-              重试
+              {t('重试')}
             </ThemedText>
           </Pressable>
         </View>
@@ -101,7 +103,7 @@ export function AvatarTemplatePicker({
               type="smallBold"
               style={{ color: selectedId === null ? theme.tint : theme.text }}
             >
-              不使用预设
+              {t('不使用预设')}
             </ThemedText>
           </Pressable>
         </View>
@@ -122,11 +124,12 @@ function TemplateOption({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const preview = template.previewUrl || template.characterCardUrl;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`选择${template.name}动画`}
+      accessibilityLabel={t('选择{name}动画', { name: template.name })}
       accessibilityState={{ selected }}
       disabled={disabled}
       onPress={onPress}
@@ -154,7 +157,7 @@ function TemplateOption({
       </ThemedText>
       {selected && (
         <ThemedText type="small" style={{ color: theme.tintForeground }}>
-          已选择
+          {t('已选择')}
         </ThemedText>
       )}
     </Pressable>

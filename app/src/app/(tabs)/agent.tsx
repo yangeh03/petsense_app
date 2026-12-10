@@ -34,6 +34,7 @@ import { useAgentConversations } from '@/hooks/use-agent-conversations';
 import { useInboxAnchor, type InboxAnchor } from '@/hooks/use-inbox-anchor';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { useAgentChatStore } from '@/stores/agent-chat';
 import { assistantDisplayName, useCompanionSettingsStore } from '@/stores/companion-settings';
 import type { AgentConversation, AgentReplyMessage, AgentTurn } from '@/services/agent';
@@ -49,8 +50,9 @@ function speakerName(
   speaker: AgentTurn['speaker'],
   petName: string | null,
   assistantName: string,
+  t: (key: string) => string,
 ): string {
-  return speaker === 'pet' ? (petName ?? '爱宠') : assistantName;
+  return speaker === 'pet' ? (petName ?? t('爱宠')) : assistantName;
 }
 
 function toId(value: string | undefined): number | null {
@@ -112,6 +114,7 @@ function ConversationFeed({
   messageActions: MessageActions;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const scroll = useRef<ScrollViewInstance>(null);
   const restored = useRef(false);
   const metrics = useRef({ contentHeight: 0, viewportHeight: 0, y: 0, following: false });
@@ -196,7 +199,7 @@ function ConversationFeed({
       {petId && hasMore && turns.length ? (
         <Pressable style={styles.center} accessibilityRole="button" onPress={onLoadOlder}>
           <ThemedText type="smallBold" themeColor="textSecondary">
-            更早的聊天
+            {t('更早的聊天')}
           </ThemedText>
         </Pressable>
       ) : null}
@@ -206,10 +209,10 @@ function ConversationFeed({
           onLayout={anchor.markPresented}
         >
           <View style={styles.anchorHead}>
-            <ThemedText type="smallBold">来自收件箱</ThemedText>
+            <ThemedText type="smallBold">{t('来自收件箱')}</ThemedText>
             <Pressable onPress={messageActions.openInbox} hitSlop={10} accessibilityRole="link">
               <ThemedText type="small" themeColor="textSecondary">
-                返回收件箱
+                {t('返回收件箱')}
               </ThemedText>
             </Pressable>
           </View>
@@ -257,12 +260,12 @@ function ConversationFeed({
             />
           </View>
           <ThemedText style={styles.welcomeTitle}>
-            {petId ? '今天想聊聊它的什么？' : '和它聊聊今天'}
+            {petId ? t('今天想聊聊它的什么？') : t('和它聊聊今天')}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {petId
-              ? '和它打个招呼，或请照料助手看看最近的记录。'
-              : '登录后，就能和爱宠及照料助手聊天。'}
+              ? t('和它打个招呼，或请照料助手看看最近的记录。')
+              : t('登录后，就能和爱宠及照料助手聊天。')}
           </ThemedText>
           {petId ? (
             <View style={styles.suggestions}>
@@ -279,7 +282,7 @@ function ConversationFeed({
                   ]}
                   onPress={idea.use}
                 >
-                  <ThemedText type="smallBold">{idea.text}</ThemedText>
+                  <ThemedText type="smallBold">{t(idea.text)}</ThemedText>
                 </Pressable>
               ))}
             </View>
@@ -289,7 +292,7 @@ function ConversationFeed({
               style={[styles.pill, { backgroundColor: theme.tintBackground }]}
               onPress={messageActions.openLogin}
             >
-              <ThemedText type="smallBold">登录 / 注册</ThemedText>
+              <ThemedText type="smallBold">{t('登录 / 注册')}</ThemedText>
             </Pressable>
           )}
         </View>
@@ -298,7 +301,7 @@ function ConversationFeed({
         <View style={[styles.welcome, styles.waiting]}>
           <ActivityIndicator size="small" color={theme.tint} />
           <ThemedText type="small" themeColor="textSecondary">
-            正在读取聊天…
+            {t('正在读取聊天…')}
           </ThemedText>
         </View>
       ) : null}
@@ -319,14 +322,14 @@ function ConversationFeed({
         <View style={styles.waiting}>
           <ActivityIndicator size="small" color={theme.tint} />
           <ThemedText type="small" themeColor="textSecondary">
-            伙伴正在接话…
+            {t('伙伴正在接话…')}
           </ThemedText>
         </View>
       ) : null}
       {showLatest && turns.length > 0 ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="回到最新消息"
+          accessibilityLabel={t('回到最新消息')}
           onPress={goToLatest}
           style={({ pressed }) => [
             styles.latestButton,
@@ -339,7 +342,7 @@ function ConversationFeed({
             tintColor={theme.tintForeground}
             size={16}
           />
-          <ThemedText type="smallBold">回到最新消息</ThemedText>
+          <ThemedText type="smallBold">{t('回到最新消息')}</ThemedText>
         </Pressable>
       ) : null}
     </ScrollView>
@@ -349,6 +352,7 @@ function ConversationFeed({
 function CompanionContent() {
   const { user } = useAuth();
   const theme = useTheme();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const linkParams = useLocalSearchParams<{
@@ -444,11 +448,13 @@ function CompanionContent() {
       const found = quotedReply(agent.chat.turns, turn.replyTo, turn.replyToMessage);
       byTurn.set(
         turn.id,
-        found ? { name: speakerName(found.role, petName, assistantName), text: found.text } : null,
+        found
+          ? { name: speakerName(found.role, petName, assistantName, t), text: found.text }
+          : null,
       );
     }
     return byTurn;
-  }, [agent.chat.turns, petName, assistantName]);
+  }, [agent.chat.turns, petName, assistantName, t]);
 
   /** W09：主动关怀卡追问入口——在当前会话里预填问题并引用那张卡（照料助手用 read_care_topics 引证） */
   const onAskWhy = useCallback(
@@ -546,7 +552,7 @@ function CompanionContent() {
     petId && agent.activeId !== null && !agent.chat.busy && attachments.length < 3,
   );
   const draftQuote = quotedReply(agent.chat.turns, agent.chat.replyTo, agent.chat.replyToMessage);
-  const title = petId && agent.conversation ? agent.conversation.title || '新对话' : '伙伴';
+  const title = petId && agent.conversation ? agent.conversation.title || t('新对话') : t('伙伴');
 
   return (
     <KeyboardAvoidingView
@@ -563,7 +569,9 @@ function CompanionContent() {
         {petId ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={unreadElsewhere > 0 ? '打开会话列表，有新消息' : '打开会话列表'}
+            accessibilityLabel={
+              unreadElsewhere > 0 ? t('打开会话列表，有新消息') : t('打开会话列表')
+            }
             onPress={openDrawer}
             style={styles.headerButton}
           >
@@ -593,14 +601,17 @@ function CompanionContent() {
           </ThemedText>
           {petId ? (
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {`你 · ${petName ?? '爱宠'} · ${assistantName}`}
+              {t('你 · {pet} · {assistant}', {
+                pet: petName ?? t('爱宠'),
+                assistant: assistantName,
+              })}
             </ThemedText>
           ) : null}
         </View>
         {petId ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="查看委托簿"
+            accessibilityLabel={t('查看委托簿')}
             onPress={() => router.push('/agent-tasks')}
             style={[styles.pill, { backgroundColor: theme.backgroundSelected }]}
           >
@@ -620,8 +631,8 @@ function CompanionContent() {
           >
             <ThemedText type="smallBold">
               {agent.learningState === 'ready'
-                ? '已认识'
-                : `认识中 ${Math.min(7, agent.learningDays)}/7`}
+                ? t('已认识')
+                : t('认识中 {days}/7', { days: Math.min(7, agent.learningDays) })}
             </ThemedText>
           </Pressable>
         ) : null}
@@ -630,22 +641,22 @@ function CompanionContent() {
         <View style={[styles.learning, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">
             {agent.learningState === 'ready' && agent.soundState === 'ready'
-              ? '已经认识它的日常'
-              : '慢慢认识它的日常'}
+              ? t('已经认识它的日常')
+              : t('慢慢认识它的日常')}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {agent.learningState === 'ready'
-              ? '动作 已认识'
-              : `动作 ${Math.min(7, agent.learningDays)}/7 天`}{' '}
+              ? t('动作 已认识')
+              : t('动作 {days}/7 天', { days: Math.min(7, agent.learningDays) })}{' '}
             ·{' '}
             {agent.soundState === 'ready'
-              ? '声音 已认识'
-              : `声音 ${Math.min(7, agent.soundDays)}/7 天`}
+              ? t('声音 已认识')
+              : t('声音 {days}/7 天', { days: Math.min(7, agent.soundDays) })}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {agent.learningState === 'ready' && agent.soundState === 'ready'
-              ? '动作与声音的个人日常参照已建立。'
-              : '它的个人日常参照还在建立，多记录几天就好了。'}
+              ? t('动作与声音的个人日常参照已建立。')
+              : t('它的个人日常参照还在建立，多记录几天就好了。')}
           </ThemedText>
         </View>
       ) : null}
@@ -660,7 +671,7 @@ function CompanionContent() {
               {agent.chat.error}
             </ThemedText>
             <ThemedText type="smallBold" themeColor="tintForeground">
-              {agent.chat.error.includes('不存在') ? '回到最近的会话' : '重试'}
+              {agent.chat.error.includes('不存在') ? t('回到最近的会话') : t('重试')}
             </ThemedText>
           </Pressable>
         ) : (
@@ -730,7 +741,7 @@ function CompanionContent() {
             quote={
               draftQuote
                 ? {
-                    name: speakerName(draftQuote.role, petName, assistantName),
+                    name: speakerName(draftQuote.role, petName, assistantName, t),
                     text: draftQuote.text,
                   }
                 : null

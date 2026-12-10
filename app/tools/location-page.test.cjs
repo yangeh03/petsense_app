@@ -45,9 +45,12 @@ test('setup lives on a dedicated stack route and the dog map has its own route',
   const layout = read('app/_layout.tsx');
   assert.match(
     layout,
-    /name="uwb-setup"[\s\S]{0,200}headerShown: true[\s\S]{0,80}title: '室内地图设置'/,
+    /name="uwb-setup"[\s\S]{0,200}headerShown: true[\s\S]{0,80}title: t\('室内地图设置'\)/,
   );
-  assert.match(layout, /name="dog-map"[\s\S]{0,200}headerShown: true[\s\S]{0,80}title: '遛狗地图'/);
+  assert.match(
+    layout,
+    /name="dog-map"[\s\S]{0,200}headerShown: true[\s\S]{0,80}title: t\('遛狗地图'\)/,
+  );
 });
 
 test('outdoor panel collapses raw coordinates and never pretends a fix', () => {

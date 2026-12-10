@@ -18,6 +18,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useDemoMode } from '@/hooks/use-demo-mode';
 import { useObservations } from '@/hooks/use-observations';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation } from '@/i18n';
 import { fetchAgentObservation, type AgentObservation } from '@/services/agent';
 import { duration } from '@/services/observation-view';
 import type { ObservationPeriod } from '@/types/observations';
@@ -31,6 +32,7 @@ export default function RecordsScreen() {
 function RecordsContent() {
   const { enabled: demo } = useDemoMode();
   const theme = useTheme();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ petId?: string; start?: string; end?: string }>();
   const originalRange = useRef({ start: params.start, end: params.end });
   const [rangeLevel, setRangeLevel] = useState<'segment' | 'day' | 'week'>('segment');
@@ -47,13 +49,13 @@ function RecordsContent() {
           }
         })
         .catch(() => {
-          if (active) setRangeError('暂时无法读取这段依据');
+          if (active) setRangeError(t('暂时无法读取这段依据'));
         });
     }
     return () => {
       active = false;
     };
-  }, [demo, params.petId, params.start, params.end]);
+  }, [demo, params.petId, params.start, params.end, t]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
@@ -100,7 +102,7 @@ function RecordsContent() {
           onPress={() => router.replace('/')}
           style={{ padding: 20 }}
         >
-          <ThemedText style={{ color: theme.tintForeground }}>回到今日</ThemedText>
+          <ThemedText style={{ color: theme.tintForeground }}>{t('回到今日')}</ThemedText>
         </Pressable>
       ) : null}
       <View
@@ -114,7 +116,7 @@ function RecordsContent() {
       >
         <View style={styles.heading}>
           <ThemedText type="small" themeColor="textSecondary">
-            {demo ? '演示模式 · 模拟记录' : '只汇总项圈实际观测到的数据'}
+            {demo ? t('演示模式 · 模拟记录') : t('只汇总项圈实际观测到的数据')}
           </ThemedText>
         </View>
 
@@ -131,25 +133,32 @@ function RecordsContent() {
                   <ThemedText
                     style={{ color: rangeLevel === level ? theme.tint : theme.textSecondary }}
                   >
-                    {level === 'segment' ? '引用时段' : level === 'day' ? '这一天' : '这一周'}
+                    {level === 'segment'
+                      ? t('引用时段')
+                      : level === 'day'
+                        ? t('这一天')
+                        : t('这一周')}
                   </ThemedText>
                 </Pressable>
               ))}
             </View>
             <ThemedText>
-              {new Date(selected.startAt).toLocaleString('zh-CN', {
-                timeZone: 'Asia/Shanghai',
-                hour12: false,
-              })}{' '}
-              至{' '}
-              {new Date(selected.endAt).toLocaleString('zh-CN', {
-                timeZone: 'Asia/Shanghai',
-                hour12: false,
+              {t('{start} 至 {end}', {
+                start: new Date(selected.startAt).toLocaleString(dateLocale(), {
+                  timeZone: 'Asia/Shanghai',
+                  hour12: false,
+                }),
+                end: new Date(selected.endAt).toLocaleString(dateLocale(), {
+                  timeZone: 'Asia/Shanghai',
+                  hour12: false,
+                }),
               })}
             </ThemedText>
             <ThemedText>
-              已记录声音片段 {selected.soundEventCount} 次 · 声音覆盖{' '}
-              {Math.round(selected.soundObservedSeconds / 60)} 分钟
+              {t('已记录声音片段 {count} 次 · 声音覆盖 {minutes} 分钟', {
+                count: selected.soundEventCount,
+                minutes: Math.round(selected.soundObservedSeconds / 60),
+              })}
             </ThemedText>
             {Object.entries(selected.metrics)
               .filter(([, metric]) => metric.avg !== null)
@@ -157,19 +166,21 @@ function RecordsContent() {
                 <ThemedText key={key}>
                   {(
                     {
-                      heartRate: '平均心率',
-                      spo2: '平均血氧',
-                      bodyTemp: '平均传感器温度',
-                      envTemp: '平均环境温度',
+                      heartRate: t('平均心率：{value}', { value: String(metric.avg) }),
+                      spo2: t('平均血氧：{value}', { value: String(metric.avg) }),
+                      bodyTemp: t('平均传感器温度：{value}', { value: String(metric.avg) }),
+                      envTemp: t('平均环境温度：{value}', { value: String(metric.avg) }),
                     } as Record<string, string>
-                  )[key] ?? key}
-                  ：{metric.avg}
+                  )[key] ?? `${key}：${metric.avg}`}
                 </ThemedText>
               ))}
             <ThemedText>
               {selected.actionObservedSeconds > 0
-                ? `实际覆盖 ${Math.round(selected.actionObservedSeconds / 60)} 分钟 · 走动 ${Math.round((selected.actionSeconds.walking ?? 0) / 60)} 分钟`
-                : '这段时间还没有足够的活动记录，暂时无法判断活动量'}
+                ? t('实际覆盖 {covered} 分钟 · 走动 {walking} 分钟', {
+                    covered: Math.round(selected.actionObservedSeconds / 60),
+                    walking: Math.round((selected.actionSeconds.walking ?? 0) / 60),
+                  })
+                : t('这段时间还没有足够的活动记录，暂时无法判断活动量')}
             </ThemedText>
           </View>
         ) : null}
@@ -181,48 +192,50 @@ function RecordsContent() {
           >
             <ThemedText type="small">{error}</ThemedText>
             <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-              重新加载
+              {t('重新加载')}
             </ThemedText>
           </Pressable>
         ) : null}
 
         {!demo && !user ? (
           <EmptyCard
-            title="登录后查看健康记录"
-            detail="登录后可回顾宠物的健康趋势、活动和声音记录。"
-            action="登录 / 注册"
+            title={t('登录后查看健康记录')}
+            detail={t('登录后可回顾宠物的健康趋势、活动和声音记录。')}
+            action={t('登录 / 注册')}
             onPress={() => router.push('/login')}
           />
         ) : busy && !dashboard ? (
           <ActivityIndicator color={theme.tint} />
         ) : !pet ? (
           <EmptyCard
-            title="先建立宠物档案"
-            detail="完成建档并连接项圈后，这里会开始沉淀健康记录。"
-            action="建立档案"
+            title={t('先建立宠物档案')}
+            detail={t('完成建档并连接项圈后，这里会开始沉淀健康记录。')}
+            action={t('建立档案')}
             onPress={() => router.push('/setup')}
           />
         ) : (
           <>
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
               <View style={styles.rowBetween}>
-                <ThemedText style={styles.sectionTitle}>今日活动</ThemedText>
+                <ThemedText style={styles.sectionTitle}>{t('今日活动')}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {hasCoverage ? `已观测 ${duration(summary!.observedSeconds)}` : '尚未开始观测'}
+                  {hasCoverage
+                    ? t('已观测 {duration}', { duration: duration(summary!.observedSeconds) })
+                    : t('尚未开始观测')}
                 </ThemedText>
               </View>
               <View style={[styles.summary, { backgroundColor: theme.background }]}>
                 <SummaryMetric
-                  label="走动"
+                  label={t('走动')}
                   value={hasCoverage ? duration(summary!.walkingSeconds) : '—'}
                 />
                 <SummaryMetric
-                  label="静止"
+                  label={t('静止')}
                   value={hasCoverage ? duration(summary!.stationarySeconds) : '—'}
                 />
                 <SummaryMetric
-                  label="声音"
-                  value={hasCoverage ? `${summary!.soundEpisodeCount} 次` : '—'}
+                  label={t('声音')}
+                  value={hasCoverage ? t('{count} 次', { count: summary!.soundEpisodeCount }) : '—'}
                 />
               </View>
             </View>
@@ -230,7 +243,7 @@ function RecordsContent() {
             <TrendPanel data={observations} period={period} onPeriod={setPeriod} busy={busy} />
 
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText style={styles.sectionTitle}>声音记录</ThemedText>
+              <ThemedText style={styles.sectionTitle}>{t('声音记录')}</ThemedText>
               <SoundTimeline events={observations?.events ?? []} />
             </View>
           </>

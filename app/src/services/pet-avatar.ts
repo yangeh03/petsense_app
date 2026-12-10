@@ -1,6 +1,8 @@
+import { t } from '@/i18n';
 import type { PetAvatarTemplate, PetgifPet, SocialPet } from '@/types/social';
 import type { TelemetryFrame } from '@/types/telemetry';
 
+/** 动作枚举 → 中文原文（中文原文是翻译 key，读取时用 t() 取译文）。 */
 export const PET_ACTIONS = {
   stand: '站立',
   sit: '坐着',
@@ -94,7 +96,7 @@ export function selectPetAvatar({
   ];
   return {
     actionKey,
-    label: actionKey ? PET_ACTIONS[actionKey] : selectedTemplate ? '静止站立' : null,
+    label: actionKey ? t(PET_ACTIONS[actionKey]) : selectedTemplate ? t('静止站立') : null,
     animationAvailable: actionCandidates.some((item) => Boolean(item?.gifUrl)),
     animationUrl: (stateAvailable ? stateUrl : behavior?.gifUrl) || null,
     animationState: stateAvailable ? requestedState : 'normal',

@@ -29,6 +29,17 @@
 - 「位置」页室外视图的「遛狗地图」打开独立路由 `/dog-map`：本地打包的广州南沙路段评分快照（663 点，版本随数据走），与项圈和实时遥测无关，未绑定/无 GPS 也可用。地图/列表双视图，低缩放聚合、点选出详情，离开覆盖范围可一键复位；底图失败时列表仍可用。
 - 数据由 `app/tools/gen-dog-map.cjs` 从上游公开页面（CityScene 南沙演示地图）可重复生成：源为 GCJ-02（高德瓦片 + `coordtype=gcj02ll`），导入时转 WGS-84 近似值；评分与等级原样保留不重算。快照抓取 2026-11-20，原始采集日期未知。来源、坐标验证、更新流程见 `docs/DOG_MAP.md`；更新后重跑 `npm test`（完整性断言固定抽样点）。
 
+## 中英文切换
+
+- 界面默认英文，入口在「我的」页（登录前也可用），选择持久化在 AsyncStorage `petsense.language`，切换立即生效
+- 中文原文即 key：`t('今日')` 中文模式回原文、英文模式查 `app/src/i18n/messages/en.*.ts`；组件必须用 `useTranslation()` 的 `t`（否则切语言不重渲染），非 React 模块用模块级 `t` 且只能在函数体内调用
+- 译文分片按领域独占维护，key 一律加引号、占位符 `{name}` 两边一致；同一中文要不同英文用 `原文@语境`
+- 服务端下发内容、存储键、API 参数与枚举码、开发日志不翻译，登记到 `app/tools/i18n-allowlist/*.json`
+- **检查器只查字面量**：中文存在常量里再由变量渲染（如 `APP_TABS` 的 `label`、服务层枚举表）时漏翻不会报错；平台变体文件（`app-tabs.web.tsx` 与 `app-tabs.tsx`）要同时改，改完建议起 Web 构建实测一次
+- **同文件内的本地助手函数不要在内部读模块级 `translate`**：React Compiler 会把本地函数调用结果按参数缓存，切语言不重算（`timeAgo` 实测踩过）；把组件的 `t` 作为参数传入
+- 提交前跑 `npm run i18n:check`（`node tools/check-i18n.cjs --strict`）；缺译文、占位符不一致、分片译法冲突、未接入 `t()` 的中文都会被 `npm test` 里的 `tools/i18n.test.cjs` 拦下
+- 完整约定、英文风格与术语表见 `docs/I18N.md`
+
 ## 开发约定
 
 - 提交前必须通过：`npm run lint`、`npm run typecheck`、`npm run format:check`、`npm test`（在 `app/` 下；CI 会拦截）；服务端改动跑 `python -m unittest discover -s server/tests`

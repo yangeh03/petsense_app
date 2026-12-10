@@ -5,6 +5,7 @@
 
 import { ApiError, loadToken, request } from '@/services/api';
 import { API_BASE_URL } from '@/config';
+import { t } from '@/i18n';
 import { buildUploadForm, IS_WEB_LIKE, sendMultipart } from '@/services/form-upload';
 import type { PetgifPet } from '@/types/social';
 
@@ -56,10 +57,10 @@ function parseDiaryReply(status: number, body: string): PetgifDiaryJob {
   try {
     payload = JSON.parse(body) as PetgifDiaryJob & { message?: string };
   } catch {
-    throw new ApiError(`日记请求失败（${status}）`, status);
+    throw new ApiError(t('日记请求失败（{status}）', { status }), status);
   }
   if (status < 200 || status >= 300) {
-    throw new ApiError(payload.message ?? `日记请求失败（${status}）`, status);
+    throw new ApiError(payload.message ?? t('日记请求失败（{status}）', { status }), status);
   }
   return payload;
 }
@@ -162,10 +163,10 @@ export async function createPetgifPetSync(input: {
       /* 保持空载荷，走下方统一错误 */
     }
     if (status < 200 || (status >= 300 && status !== 202)) {
-      throw new ApiError(payload.message ?? `生成失败（${status}）`, status);
+      throw new ApiError(payload.message ?? t('生成失败（{status}）', { status }), status);
     }
     if (!payload.petgifId) {
-      throw new ApiError(payload.message ?? '生成失败', 0);
+      throw new ApiError(payload.message ?? t('生成失败'), 0);
     }
     return { petgifId: payload.petgifId, characterCardUrl: payload.pet?.characterCardUrl ?? null };
   }
@@ -186,10 +187,13 @@ export async function createPetgifPetSync(input: {
       pet?: PetgifPet;
     };
     if (!response.ok && response.status !== 202) {
-      throw new ApiError(payload.message ?? `生成失败（${response.status}）`, response.status);
+      throw new ApiError(
+        payload.message ?? t('生成失败（{status}）', { status: response.status }),
+        response.status,
+      );
     }
     if (!payload.petgifId) {
-      throw new ApiError(payload.message ?? '生成失败', 0);
+      throw new ApiError(payload.message ?? t('生成失败'), 0);
     }
     return { petgifId: payload.petgifId, characterCardUrl: payload.pet?.characterCardUrl ?? null };
   } finally {

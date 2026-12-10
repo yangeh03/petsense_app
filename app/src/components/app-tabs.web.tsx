@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { APP_TABS } from '@/constants/tab-navigation';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 /**
  * Web 端底部 Tab 栏：内容出口 TabSlot + 五入口均分。
@@ -16,6 +17,7 @@ export default function AppTabs() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const { t } = useTranslation();
   const isActive = (href: string) =>
     pathname === href || (href !== '/' && pathname.startsWith(href));
   // TabList asChild 的子元素不能接收样式数组，需压平
@@ -35,7 +37,7 @@ export default function AppTabs() {
         <View style={barStyle}>
           {APP_TABS.map((tab) => (
             <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-              <TabButton label={tab.label} icon={tab.icon} active={isActive(tab.href)} />
+              <TabButton label={t(tab.label)} icon={tab.icon} active={isActive(tab.href)} />
             </TabTrigger>
           ))}
         </View>

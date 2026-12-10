@@ -13,11 +13,13 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useAgentInbox } from '@/hooks/use-agent-inbox';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { INBOX_SOURCE_LABEL } from '@/services/agent-inbox';
 
 export function InboxPreviewCard({ petId }: { petId?: number }) {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const { preview } = useAgentInbox(petId);
 
   if (!preview) return null;
@@ -32,7 +34,7 @@ export function InboxPreviewCard({ petId }: { petId?: number }) {
     <Pressable
       onPress={() => router.push(`/inbox/${preview.id}`)}
       style={[styles.card, { backgroundColor: theme.backgroundElement }]}
-      accessibilityLabel={`未读通知 ${preview.title}`}
+      accessibilityLabel={t('未读通知 {title}', { title: preview.title })}
     >
       <View style={[styles.iconDot, { backgroundColor: `${color}1F` }]}>
         <SymbolView
@@ -46,7 +48,7 @@ export function InboxPreviewCard({ petId }: { petId?: number }) {
           {preview.title}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-          {INBOX_SOURCE_LABEL[preview.sourceKind]} · {preview.summary || '点开查看详情'}
+          {INBOX_SOURCE_LABEL[preview.sourceKind]} · {preview.summary || t('点开查看详情')}
         </ThemedText>
       </View>
     </Pressable>

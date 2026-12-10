@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { DOG_MAP, dogMapPointName } from '@/data/dog-map';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 /** 全量路段列表：不依赖底图，底图失败时仍可浏览全部评分。点选后详情由页面就近展示。 */
 export function DogMapList({
@@ -13,6 +14,7 @@ export function DogMapList({
   onSelect: (index: number) => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   return (
     <View style={styles.list}>
       {DOG_MAP.points.map((point, index) => {
@@ -22,7 +24,11 @@ export function DogMapList({
           <Pressable
             key={index}
             accessibilityRole="button"
-            accessibilityLabel={`${name}，${point.score} 分，${point.grade}`}
+            accessibilityLabel={t('{name}，{score} 分，{grade}', {
+              name,
+              score: point.score,
+              grade: point.grade,
+            })}
             accessibilityState={{ selected: selected === index }}
             onPress={() => onSelect(index)}
             style={[
@@ -51,7 +57,7 @@ export function DogMapList({
                 type="smallBold"
                 style={{ color: selected === index ? theme.background : theme.tint }}
               >
-                {point.score} 分
+                {t('{score} 分', { score: point.score })}
               </ThemedText>
             </View>
           </Pressable>

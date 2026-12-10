@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { useAuth } from '@/hooks/use-auth';
+import { useTranslation } from '@/i18n';
 import { ApiError, request } from '@/services/api';
 import { MapRefresh } from '@/services/map-refresh';
 import { appendMeasuredTrail, positionMatchesMap } from '@/services/map-viewport';
@@ -19,6 +20,7 @@ type Result = {
 
 /** Authenticated snapshots expire locally even if the device/network goes quiet. */
 export function usePositionMap(deviceId: string | undefined) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [revision, setRevision] = useState(0);
   const scope = user && deviceId ? `${user.id}:${deviceId}:${revision}` : '';
@@ -45,11 +47,11 @@ export function usePositionMap(deviceId: string | undefined) {
             { signal: controller.signal },
           );
           if (!response || response.deviceId !== deviceId)
-            throw new Error('设备数据不完整或不匹配');
+            throw new Error(t('设备数据不完整或不匹配'));
           const positionReceived = Date.now();
           const position =
             response.position === null ? null : parseUwbPosition(response.position, deviceId!);
-          if (position === undefined) throw new Error('位置数据格式无效');
+          if (position === undefined) throw new Error(t('位置数据格式无效'));
           const map = await maps.refresh(deviceId!, position, controller.signal, Date.now());
           if (cancelled) return;
           const received = Date.now();
@@ -87,7 +89,7 @@ export function usePositionMap(deviceId: string | undefined) {
               maps.clear();
               setResult(null);
             }
-            setError(failure instanceof Error ? failure.message : '位置加载失败，请重试');
+            setError(failure instanceof Error ? failure.message : t('位置加载失败，请重试'));
           }
         } finally {
           clearTimeout(timeout);
@@ -104,7 +106,7 @@ export function usePositionMap(deviceId: string | undefined) {
         clearInterval(pollTimer);
         clearInterval(clockTimer);
       };
-    }, [scope, deviceId]),
+    }, [scope, deviceId, t]),
   );
   const scoped = result?.scope === scope && scope ? result : null;
   return {

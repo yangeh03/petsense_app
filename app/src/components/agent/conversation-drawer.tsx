@@ -32,6 +32,7 @@ import { timeAgo } from '@/components/social/post-card';
 import { Shadows, Spacing } from '@/constants/theme';
 import type { RemoveConversationResult } from '@/hooks/use-agent-conversations';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import type { AgentConversation } from '@/services/agent';
 
 type IconName = ComponentProps<typeof SymbolView>['name'];
@@ -69,7 +70,8 @@ const LIST: Layer = { name: 'list' };
 /** 标题长度上限与服务端的改名校验一致 */
 const MAX_TITLE = 40;
 
-const titleOf = (conversation: AgentConversation) => conversation.title || '新对话';
+const titleOf = (conversation: AgentConversation, t: (key: string) => string) =>
+  conversation.title || t('新对话');
 
 /** 系统会话按类型区分图标与颜色；主人会话用会话图标。这里的颜色只作图标用，不作文字。 */
 function kindStyle(
@@ -112,12 +114,16 @@ function ConversationRow({
   onMore: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const kind = kindStyle(conversation, theme);
-  const title = titleOf(conversation);
+  const title = titleOf(conversation, t);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}${conversation.unread ? `，${conversation.unread} 条未读` : ''}`}
+      accessibilityLabel={t('{title}{unread}', {
+        title,
+        unread: conversation.unread ? t('，{count} 条未读', { count: conversation.unread }) : '',
+      })}
       onPress={onOpen}
       style={({ pressed }) => [
         styles.row,
@@ -134,19 +140,19 @@ function ConversationRow({
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
           {conversation.preview
-            ? `${timeAgo(conversation.preview.at)} · ${conversation.preview.text}`
-            : '还没有消息'}
+            ? `${timeAgo(conversation.preview.at, t)} · ${conversation.preview.text}`
+            : t('还没有消息')}
         </ThemedText>
       </View>
       {conversation.unread > 0 ? (
         <View
           style={[styles.dot, { backgroundColor: theme.tint }]}
-          accessibilityLabel={`${conversation.unread} 条未读`}
+          accessibilityLabel={t('{count} 条未读', { count: conversation.unread })}
         />
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${title} 的更多操作`}
+        accessibilityLabel={t('{title} 的更多操作', { title })}
         hitSlop={10}
         onPress={onMore}
         style={styles.more}
@@ -177,6 +183,7 @@ export function ConversationDrawer({
   onRetry,
 }: Props) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -242,12 +249,12 @@ export function ConversationDrawer({
         >
           <View style={styles.header}>
             <ThemedText type="subtitle" style={styles.title}>
-              对话
+              {t('对话')}
             </ThemedText>
             <View style={styles.headerActions}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="新对话"
+                accessibilityLabel={t('新对话')}
                 accessibilityState={{ disabled: busy }}
                 disabled={busy}
                 onPress={() => void onCreate()}
@@ -262,7 +269,7 @@ export function ConversationDrawer({
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="关闭会话列表"
+                accessibilityLabel={t('关闭会话列表')}
                 onPress={close}
                 hitSlop={10}
                 style={styles.headerButton}
@@ -285,14 +292,14 @@ export function ConversationDrawer({
             <View style={styles.state}>
               <ActivityIndicator size="small" color={theme.tint} />
               <ThemedText type="small" themeColor="textSecondary">
-                正在读取…
+                {t('正在读取…')}
               </ThemedText>
             </View>
           ) : loaded && !list.length ? (
             <View style={styles.state}>
-              <ThemedText type="smallBold">还没有对话</ThemedText>
+              <ThemedText type="smallBold">{t('还没有对话')}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                点右上角的新对话，开始和它聊聊。
+                {t('点右上角的新对话，开始和它聊聊。')}
               </ThemedText>
             </View>
           ) : (
@@ -324,7 +331,7 @@ export function ConversationDrawer({
               ]}
             >
               <ThemedText type="smallBold" numberOfLines={1} style={styles.sheetTitle}>
-                {titleOf(layer.conversation)}
+                {titleOf(layer.conversation, t)}
               </ThemedText>
               <Pressable
                 accessibilityRole="button"
@@ -338,11 +345,13 @@ export function ConversationDrawer({
                 }
                 style={styles.sheetAction}
               >
-                <ThemedText>重命名</ThemedText>
+                <ThemedText>{t('重命名')}</ThemedText>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`删除对话「${titleOf(layer.conversation)}」`}
+                accessibilityLabel={t('删除对话「{title}」', {
+                  title: titleOf(layer.conversation, t),
+                })}
                 onPress={() =>
                   setLayer({
                     name: 'delete',
@@ -353,7 +362,7 @@ export function ConversationDrawer({
                 }
                 style={styles.sheetAction}
               >
-                <ThemedText themeColor="danger">删除对话</ThemedText>
+                <ThemedText themeColor="danger">{t('删除对话')}</ThemedText>
               </Pressable>
             </Animated.View>
           </View>
@@ -363,12 +372,12 @@ export function ConversationDrawer({
           <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
             <Pressable style={scrim} onPress={backToList} accessible={false} />
             <View style={[styles.dialog, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText type="smallBold">重命名会话</ThemedText>
+              <ThemedText type="smallBold">{t('重命名会话')}</ThemedText>
               <TextInput
                 value={layer.draft}
                 onChangeText={(draft) => setLayer({ ...layer, draft, error: '' })}
                 maxLength={MAX_TITLE}
-                placeholder="给这个会话起个名字"
+                placeholder={t('给这个会话起个名字')}
                 placeholderTextColor={theme.textSecondary}
                 returnKeyType="done"
                 onSubmitEditing={() => void rename()}
@@ -387,7 +396,7 @@ export function ConversationDrawer({
                   onPress={backToList}
                   style={styles.dialogButton}
                 >
-                  <ThemedText themeColor="textSecondary">取消</ThemedText>
+                  <ThemedText themeColor="textSecondary">{t('取消')}</ThemedText>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -399,7 +408,7 @@ export function ConversationDrawer({
                   {busy ? (
                     <ActivityIndicator size="small" color={theme.tint} />
                   ) : (
-                    <ThemedText themeColor="tintForeground">保存</ThemedText>
+                    <ThemedText themeColor="tintForeground">{t('保存')}</ThemedText>
                   )}
                 </Pressable>
               </View>
@@ -411,9 +420,11 @@ export function ConversationDrawer({
           <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
             <Pressable style={scrim} onPress={backToList} accessible={false} />
             <View style={[styles.dialog, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText type="smallBold">删除这个会话？</ThemedText>
+              <ThemedText type="smallBold">{t('删除这个会话？')}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                「{titleOf(layer.conversation)}」里的聊天会从列表里移除，无法恢复。
+                {t('「{title}」里的聊天会从列表里移除，无法恢复。', {
+                  title: titleOf(layer.conversation, t),
+                })}
               </ThemedText>
               {layer.error ? (
                 <ThemedText type="small" themeColor="danger">
@@ -430,7 +441,7 @@ export function ConversationDrawer({
                   style={styles.link}
                 >
                   <ThemedText type="small" themeColor="tintForeground">
-                    去委托簿暂停或结束它
+                    {t('去委托簿暂停或结束它')}
                   </ThemedText>
                 </Pressable>
               ) : null}
@@ -440,11 +451,11 @@ export function ConversationDrawer({
                   onPress={backToList}
                   style={styles.dialogButton}
                 >
-                  <ThemedText themeColor="textSecondary">取消</ThemedText>
+                  <ThemedText themeColor="textSecondary">{t('取消')}</ThemedText>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="确认删除会话"
+                  accessibilityLabel={t('确认删除会话')}
                   accessibilityState={{ disabled: busy }}
                   disabled={busy}
                   onPress={() => void remove()}
@@ -453,7 +464,7 @@ export function ConversationDrawer({
                   {busy ? (
                     <ActivityIndicator size="small" color={theme.danger} />
                   ) : (
-                    <ThemedText themeColor="danger">删除</ThemedText>
+                    <ThemedText themeColor="danger">{t('删除')}</ThemedText>
                   )}
                 </Pressable>
               </View>

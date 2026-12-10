@@ -17,6 +17,7 @@ import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation } from '@/i18n';
 import { resolveInboxDeepLink } from '@/services/inbox-deep-link';
 import {
   disablePush,
@@ -27,24 +28,25 @@ import {
   type PushStatus,
 } from '@/services/push';
 
-const DELIVERY_STATE_TEXT: Record<string, string> = {
-  pending: '待发送',
-  sending: '发送中',
-  sent: '已提交推送服务',
-  delivered: '已交给系统通知服务',
-  failed: '发送失败',
-  rejected: '设备已失效',
-  unknown: '结果暂无法确认',
-  suppressed: '本次未推送',
-};
-
 type Snapshot = { owner: number; status: PushStatus; deliveries: PushDeliveryRecord[] };
 
 export default function PushSettingsScreen() {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { user } = useAuth();
+  // 推送状态文案随语言切换：t() 只能在渲染时调用，所以放在组件体内
+  const DELIVERY_STATE_TEXT: Record<string, string> = {
+    pending: t('待发送'),
+    sending: t('发送中'),
+    sent: t('已提交推送服务'),
+    delivered: t('已交给系统通知服务'),
+    failed: t('发送失败'),
+    rejected: t('设备已失效'),
+    unknown: t('结果暂无法确认'),
+    suppressed: t('本次未推送'),
+  };
   const ownerId = user?.id ?? null;
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [operation, setOperation] = useState<{
@@ -96,13 +98,17 @@ export default function PushSettingsScreen() {
       }
     } catch {
       if (version === generation.current)
-        setOperation({ owner, busy: false, error: '未能更新通知设置，请重试。' });
+        setOperation({ owner, busy: false, error: t('未能更新通知设置，请重试。') });
     }
   };
   const openSystemSettings = () => {
     void Linking.openSettings().catch(() => {
       if (ownerId != null)
-        setOperation({ owner: ownerId, busy: false, error: '请在系统设置中打开 PetSense 通知。' });
+        setOperation({
+          owner: ownerId,
+          busy: false,
+          error: t('请在系统设置中打开 PetSense 通知。'),
+        });
     });
   };
   const supported = status?.supported ?? true;
@@ -117,7 +123,7 @@ export default function PushSettingsScreen() {
         <Pressable
           onPress={back}
           accessibilityRole="button"
-          accessibilityLabel="返回"
+          accessibilityLabel={t('返回')}
           style={styles.headerAction}
         >
           <SymbolView
@@ -127,7 +133,7 @@ export default function PushSettingsScreen() {
           />
         </Pressable>
         <ThemedText type="smallBold" style={styles.title}>
-          通知推送
+          {t('通知推送')}
         </ThemedText>
         <View style={styles.headerAction} />
       </View>
@@ -136,16 +142,16 @@ export default function PushSettingsScreen() {
       >
         {!user ? (
           <ThemedText type="small" themeColor="textSecondary">
-            登录后可开启通知推送。
+            {t('登录后可开启通知推送。')}
           </ThemedText>
         ) : (
           <>
             <View style={cardStyle}>
               <View style={styles.row}>
                 <View style={styles.rowText}>
-                  <ThemedText type="smallBold">推送提醒</ThemedText>
+                  <ThemedText type="smallBold">{t('推送提醒')}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
-                    {status?.message ?? '正在读取推送状态…'}
+                    {status?.message ?? t('正在读取推送状态…')}
                   </ThemedText>
                 </View>
                 {busy ? (
@@ -155,7 +161,7 @@ export default function PushSettingsScreen() {
                     value={status?.enabled ?? false}
                     onValueChange={(value) => void toggle(value)}
                     disabled={!status || !supported}
-                    accessibilityLabel="推送提醒开关"
+                    accessibilityLabel={t('推送提醒开关')}
                     trackColor={{ false: theme.backgroundSelected, true: theme.tint }}
                     ios_backgroundColor={theme.backgroundSelected}
                   />
@@ -170,7 +176,7 @@ export default function PushSettingsScreen() {
                   style={styles.linkAction}
                 >
                   <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                    前往系统设置
+                    {t('前往系统设置')}
                   </ThemedText>
                 </Pressable>
               )}
@@ -182,7 +188,7 @@ export default function PushSettingsScreen() {
                   style={styles.linkAction}
                 >
                   <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                    重新尝试
+                    {t('重新尝试')}
                   </ThemedText>
                 </Pressable>
               )}
@@ -193,27 +199,33 @@ export default function PushSettingsScreen() {
               )}
             </View>
             <View style={cardStyle}>
-              <ThemedText type="smallBold">{supported ? '会收到什么' : '站内消息照常'}</ThemedText>
+              <ThemedText type="smallBold">
+                {supported ? t('会收到什么') : t('站内消息照常')}
+              </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {supported
-                  ? '关键设备告警、明确委托的到期回信，以及高相关的个人变化。锁屏只显示通用提示，不含宠物信息。'
-                  : '当前仅 iOS 支持系统推送。在这里，你仍可通过收件箱查看提醒与回信。'}
+                  ? t(
+                      '关键设备告警、明确委托的到期回信，以及高相关的个人变化。锁屏只显示通用提示，不含宠物信息。',
+                    )
+                  : t('当前仅 iOS 支持系统推送。在这里，你仍可通过收件箱查看提醒与回信。')}
               </ThemedText>
               {supported && (
                 <ThemedText type="small" themeColor="textSecondary">
-                  安静档下不推送个人变化；设备告警和委托回信仍按通知设置发送。
+                  {t('安静档下不推送个人变化；设备告警和委托回信仍按通知设置发送。')}
                 </ThemedText>
               )}
             </View>
             {supported && deliveries.length > 0 && (
               <View style={cardStyle}>
-                <ThemedText type="smallBold">最近的推送</ThemedText>
+                <ThemedText type="smallBold">{t('最近的推送')}</ThemedText>
                 {deliveries.slice(0, 8).map((item) => (
                   <Pressable
                     key={item.id}
                     style={styles.deliveryRow}
                     accessibilityRole="button"
-                    accessibilityLabel={`${DELIVERY_STATE_TEXT[item.state] ?? '状态待确认'}，查看站内消息`}
+                    accessibilityLabel={t('{status}，查看站内消息', {
+                      status: DELIVERY_STATE_TEXT[item.state] ?? t('状态待确认'),
+                    })}
                     onPress={() => {
                       const route = resolveInboxDeepLink(item.inboxItemId);
                       if (route) router.push(route as never);
@@ -221,10 +233,10 @@ export default function PushSettingsScreen() {
                   >
                     <View style={styles.rowText}>
                       <ThemedText type="small">
-                        {DELIVERY_STATE_TEXT[item.state] ?? '状态待确认'}
+                        {DELIVERY_STATE_TEXT[item.state] ?? t('状态待确认')}
                       </ThemedText>
                       <ThemedText type="small" themeColor="textSecondary">
-                        {new Date(item.createdAt).toLocaleString('zh-CN', {
+                        {new Date(item.createdAt).toLocaleString(dateLocale(), {
                           month: 'numeric',
                           day: 'numeric',
                           hour: '2-digit',
@@ -244,7 +256,7 @@ export default function PushSettingsScreen() {
                   </Pressable>
                 ))}
                 <ThemedText type="small" themeColor="textSecondary">
-                  推送状态不代表已在设备上展示。点开可查看站内消息。
+                  {t('推送状态不代表已在设备上展示。点开可查看站内消息。')}
                 </ThemedText>
               </View>
             )}
@@ -254,7 +266,7 @@ export default function PushSettingsScreen() {
               style={styles.linkAction}
             >
               <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                查看站内收件箱
+                {t('查看站内收件箱')}
               </ThemedText>
             </Pressable>
           </>

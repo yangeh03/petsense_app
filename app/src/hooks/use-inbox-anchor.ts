@@ -9,6 +9,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { useTranslation } from '@/i18n';
 import type { AgentCareTopic, AgentTurn } from '@/services/agent';
 import { fetchInboxItem, fetchInboxTurn, markInboxRead } from '@/services/agent-inbox';
 import { getToken } from '@/services/api';
@@ -29,6 +31,7 @@ export function useInboxAnchor(options: {
   /** 切到锚点所在的会话：只改 conversationId，保留定位参数 */
   switchTo: (conversationId: number) => void;
 }) {
+  const { t } = useTranslation();
   const { params, turns, activeId, switchTo } = options;
   const { turnId, topicId, deliveryId, inboxId } = params;
   const target = useMemo(
@@ -85,13 +88,18 @@ export function useInboxAnchor(options: {
         }
       } catch {
         if (!currentSession()) return;
-        setFetched({ key: identity, turn: null, topic: null, error: '这条通知的来源暂时打不开' });
+        setFetched({
+          key: identity,
+          turn: null,
+          topic: null,
+          error: t('这条通知的来源暂时打不开'),
+        });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [identity, localId, target.turnId, target.topicId, target.deliveryId, target.inboxId]);
+  }, [identity, localId, target.turnId, target.topicId, target.deliveryId, target.inboxId, t]);
 
   const markPresented = useCallback(() => setPresentedKey(identity), [identity]);
   const presented = localId !== null || (fresh && presentedKey === identity);

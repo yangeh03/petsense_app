@@ -2,6 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import { API_BASE_URL } from '@/config';
+import { t } from '@/i18n';
 import { loadToken, request } from '@/services/api';
 import type { PetgifDiaryJob } from '@/services/petgif';
 
@@ -22,12 +23,12 @@ export function createExerciseDiary(petId: number, replaceJobId?: string) {
 
 export async function downloadDiaryPoster(jobId: string, destination?: File) {
   const token = await loadToken();
-  if (!token) throw new Error('请先登录');
+  if (!token) throw new Error(t('请先登录'));
   const url = `${API_BASE_URL}/api/app/exercise-diaries/poster/${encodeURIComponent(jobId)}`;
   const headers = { 'X-Petsense-Session': token };
   if (Platform.OS === 'web') {
     const response = await fetch(url, { headers });
-    if (!response.ok) throw new Error('海报暂时无法下载');
+    if (!response.ok) throw new Error(t('海报暂时无法下载'));
     return URL.createObjectURL(await response.blob());
   }
   const file = await File.downloadFileAsync(

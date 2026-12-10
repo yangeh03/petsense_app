@@ -4,12 +4,14 @@ import { SymbolView } from 'expo-symbols';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation } from '@/i18n';
 import type { AgentWebSource } from '@/services/agent';
 
-function checkedLabel(checkedAt: string) {
+/** 核对时间（不含「核对」二字）：标签在组件里按当前语言拼。 */
+function checkedTime(checkedAt: string): string {
   const date = new Date(checkedAt);
   if (!Number.isFinite(date.getTime())) return '';
-  const format = new Intl.DateTimeFormat('zh-CN', {
+  const format = new Intl.DateTimeFormat(dateLocale(), {
     timeZone: 'Asia/Shanghai',
     month: 'numeric',
     day: 'numeric',
@@ -17,29 +19,34 @@ function checkedLabel(checkedAt: string) {
     minute: '2-digit',
     hourCycle: 'h23',
   });
-  return `${format.format(date)} 核对`;
+  return format.format(date);
 }
 
 export function WebSourceCard({ source }: { source: AgentWebSource }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   let url: URL;
   try {
     url = new URL(source.url);
   } catch {
-    return <ThemedText type="small">网页来源地址无效</ThemedText>;
+    return <ThemedText type="small">{t('网页来源地址无效')}</ThemedText>;
   }
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
-    return <ThemedText type="small">网页来源地址无效</ThemedText>;
+    return <ThemedText type="small">{t('网页来源地址无效')}</ThemedText>;
   }
   const title = source.title?.trim() || url.hostname;
-  const checked = checkedLabel(source.checkedAt);
+  const checkedAt = checkedTime(source.checkedAt);
+  const checked = checkedAt ? t('{time} 核对', { time: checkedAt }) : '';
 
   return (
     <View>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`打开网页来源，${title}，${url.hostname}`}
+        accessibilityLabel={t('打开网页来源，{title}，{host}', {
+          title,
+          host: url.hostname,
+        })}
         onPress={() => {
           setFailed(false);
           void Linking.openURL(url.href).catch(() => setFailed(true));
@@ -77,7 +84,7 @@ export function WebSourceCard({ source }: { source: AgentWebSource }) {
       </Pressable>
       {failed ? (
         <ThemedText type="small" accessibilityLiveRegion="polite">
-          暂时无法打开网页
+          {t('暂时无法打开网页')}
         </ThemedText>
       ) : null}
     </View>

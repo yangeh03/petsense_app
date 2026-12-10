@@ -19,6 +19,7 @@ import { useTelemetry } from '@/hooks/use-telemetry';
 import { useTheme } from '@/hooks/use-theme';
 import { selectMapPet } from '@/services/map-pet';
 import { DEMO_MAP_ID, demoPosition } from '@/services/demo-telemetry';
+import { useTranslation } from '@/i18n';
 import { gpsView } from '@/services/gps-view';
 import { inferPetAction } from '@/services/pet-avatar';
 import { parseTelemetryMessage } from '@/services/telemetry-service';
@@ -62,6 +63,7 @@ export default function TrackingScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { dashboard, observations } = useObservations('day', true, true);
   const { latest, isFresh, now, displayState, demo } = useTelemetry();
   const snapshot = useMemo(
@@ -114,25 +116,27 @@ export default function TrackingScreen() {
     return Number.isFinite(parsed) ? parsed : null;
   })();
   const indoorStatus = (() => {
-    if (!deviceId) return { label: '未绑定', live: false };
-    if (!location.map && display.plan) return { label: '待定位标定', live: false };
-    if (location.map && location.fresh) return { label: '实时定位', live: true };
+    if (!deviceId) return { label: t('未绑定'), live: false };
+    if (!location.map && display.plan) return { label: t('待定位标定'), live: false };
+    if (location.map && location.fresh) return { label: t('实时定位'), live: true };
     if (location.map && location.position)
       return {
-        label: lastFreshUntil ? `最后位置 · 至 ${formatClock(lastFreshUntil)}` : '最后位置',
+        label: lastFreshUntil
+          ? t('最后位置 · 至 {time}', { time: formatClock(lastFreshUntil) })
+          : t('最后位置'),
         live: false,
       };
     if (!location.map && location.error !== '' && !location.loading)
-      return { label: '更新失败', live: false };
-    if (location.loading) return { label: '正在获取地图…', live: false };
-    return { label: '未标定', live: false };
+      return { label: t('更新失败'), live: false };
+    if (location.loading) return { label: t('正在获取地图…'), live: false };
+    return { label: t('未标定'), live: false };
   })();
   const outdoorStatus = (() => {
-    if (gps.point) return { label: '实时定位', live: true };
-    if (gps.status === '请先绑定项圈') return { label: '未绑定', live: false };
-    if (gps.status === 'GPS 定位已过期') return { label: '定位已过期', live: false };
-    if (displayState === 'replaying') return { label: '回放模式', live: false };
-    return { label: '等待定位', live: false };
+    if (gps.point) return { label: t('实时定位'), live: true };
+    if (gps.status === '请先绑定项圈') return { label: t('未绑定'), live: false };
+    if (gps.status === 'GPS 定位已过期') return { label: t('定位已过期'), live: false };
+    if (displayState === 'replaying') return { label: t('回放模式'), live: false };
+    return { label: t('等待定位'), live: false };
   })();
   return (
     <ScrollView
@@ -149,10 +153,10 @@ export default function TrackingScreen() {
           },
         ]}
       >
-        <ThemedText style={styles.title}>位置</ThemedText>
+        <ThemedText style={styles.title}>{t('位置')}</ThemedText>
         {demo && (
           <ThemedText type="smallBold" themeColor="tintForeground">
-            演示模式 · 模拟位置
+            {t('演示模式 · 模拟位置')}
           </ThemedText>
         )}
         <ModeSegment mode={mode} onChange={setMode} />
@@ -160,9 +164,13 @@ export default function TrackingScreen() {
           <View style={styles.panel}>
             <View style={styles.sectionHead}>
               <View style={styles.sectionHeadText}>
-                <ThemedText style={styles.sectionTitle}>室内地图</ThemedText>
+                <ThemedText style={styles.sectionTitle}>{t('室内地图')}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {location.map?.name ?? display.plan?.name ?? '室内基站定位'}
+                  {location.map?.name
+                    ? t(location.map.name)
+                    : display.plan?.name
+                      ? t(display.plan.name)
+                      : t('室内基站定位')}
                 </ThemedText>
               </View>
               <StatusChip label={indoorStatus.label} live={indoorStatus.live} />
@@ -204,7 +212,7 @@ export default function TrackingScreen() {
               <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
                 <ActivityIndicator color={theme.tint} />
                 <ThemedText type="small" themeColor="textSecondary">
-                  正在获取地图…
+                  {t('正在获取地图…')}
                 </ThemedText>
               </View>
             )}
@@ -227,17 +235,21 @@ export default function TrackingScreen() {
                   </View>
                   <ThemedText style={styles.cardTitle}>
                     {!deviceId
-                      ? '先绑定项圈'
+                      ? t('先绑定项圈')
                       : hasRanges
-                        ? '已收到测距，尚未完成户型标定'
-                        : '等待室内定位数据'}
+                        ? t('已收到测距，尚未完成户型标定')
+                        : t('等待室内定位数据')}
                   </ThemedText>
                   <ThemedText themeColor="textSecondary" style={styles.description}>
                     {!deviceId
-                      ? '绑定后可接收项圈的室内定位，并在这里标定室内地图。'
+                      ? t('绑定后可接收项圈的室内定位，并在这里标定室内地图。')
                       : hasRanges
-                        ? '项圈提供了真实测距数据，但尚不能据此确定房间。完成锚点与户型标定后，才能显示位置。'
-                        : '当前没有收到可用的 UWB 坐标。完成锚点与地图标定后，这里会显示室内位置。'}
+                        ? t(
+                            '项圈提供了真实测距数据，但尚不能据此确定房间。完成锚点与户型标定后，才能显示位置。',
+                          )
+                        : t(
+                            '当前没有收到可用的 UWB 坐标。完成锚点与地图标定后，这里会显示室内位置。',
+                          )}
                   </ThemedText>
                   {deviceId ? (
                     <>
@@ -247,12 +259,12 @@ export default function TrackingScreen() {
                         style={[styles.button, { backgroundColor: theme.tintBackground }]}
                       >
                         <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                          开始标定 ›
+                          {t('开始标定 ›')}
                         </ThemedText>
                       </Pressable>
                       <Pressable accessibilityRole="button" onPress={() => router.push('/monitor')}>
                         <ThemedText type="small" themeColor="textSecondary">
-                          查看项圈能力 ›
+                          {t('查看项圈能力 ›')}
                         </ThemedText>
                       </Pressable>
                     </>
@@ -263,7 +275,7 @@ export default function TrackingScreen() {
                       style={[styles.button, { backgroundColor: theme.tintBackground }]}
                     >
                       <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                        去绑定项圈 ›
+                        {t('去绑定项圈 ›')}
                       </ThemedText>
                     </Pressable>
                   )}
@@ -272,22 +284,22 @@ export default function TrackingScreen() {
             {!demo && deviceId && (
               <LocationRow
                 icon={{ ios: 'gearshape', android: 'settings', web: 'settings' }}
-                title="室内地图设置"
-                subtitle="标定基站与更新地图"
+                title={t('室内地图设置')}
+                subtitle={t('标定基站与更新地图')}
                 onPress={() => router.push('/uwb-setup')}
               />
             )}
             {location.error !== '' && (
               <Pressable accessibilityRole="button" onPress={location.reload}>
                 <ThemedText type="small" themeColor="textSecondary">
-                  位置暂未更新：{location.error} · 点击重试
+                  {t('位置暂未更新：{error} · 点击重试', { error: location.error })}
                 </ThemedText>
               </Pressable>
             )}
             {!location.map && display.error !== '' && (
               <Pressable accessibilityRole="button" onPress={display.reload}>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {display.error} · 点击重试
+                  {display.error} · {t('点击重试')}
                 </ThemedText>
               </Pressable>
             )}
@@ -296,9 +308,9 @@ export default function TrackingScreen() {
           <View style={styles.panel}>
             <View style={styles.sectionHead}>
               <View style={styles.sectionHeadText}>
-                <ThemedText style={styles.sectionTitle}>项圈位置</ThemedText>
+                <ThemedText style={styles.sectionTitle}>{t('项圈位置')}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  卫星定位 · WGS84
+                  {t('卫星定位 · WGS84')}
                 </ThemedText>
               </View>
               <StatusChip label={outdoorStatus.label} live={outdoorStatus.live} />
@@ -312,16 +324,19 @@ export default function TrackingScreen() {
                   onPress={() => setShowGpsDetails(!showGpsDetails)}
                 >
                   <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                    {showGpsDetails ? '收起坐标详情' : '坐标详情'}
+                    {showGpsDetails ? t('收起坐标详情') : t('坐标详情')}
                   </ThemedText>
                 </Pressable>
                 {showGpsDetails && (
                   <View style={styles.details}>
                     <ThemedText type="small" themeColor="textSecondary">
-                      纬度 {gps.point.latitude.toFixed(7)} · 经度 {gps.point.longitude.toFixed(7)}
+                      {t('纬度 {latitude} · 经度 {longitude}', {
+                        latitude: gps.point.latitude.toFixed(7),
+                        longitude: gps.point.longitude.toFixed(7),
+                      })}
                     </ThemedText>
                     <ThemedText type="small" themeColor="textSecondary">
-                      定位时间（UTC）{gps.utc}
+                      {t('定位时间（UTC）{utc}', { utc: gps.utc ?? '' })}
                     </ThemedText>
                   </View>
                 )}
@@ -339,13 +354,13 @@ export default function TrackingScreen() {
                     tintColor={theme.tint}
                   />
                 </View>
-                <ThemedText style={styles.cardTitle}>{gps.status}</ThemedText>
+                <ThemedText style={styles.cardTitle}>{t(gps.status)}</ThemedText>
                 <ThemedText themeColor="textSecondary" style={styles.description}>
                   {!deviceId
-                    ? '绑定后可在这里查看项圈位置。'
+                    ? t('绑定后可在这里查看项圈位置。')
                     : gps.status === 'GPS 定位已过期'
-                      ? '收到新的定位后，地图会恢复显示。'
-                      : '到开阔处后，项圈的定位通常更容易更新。'}
+                      ? t('收到新的定位后，地图会恢复显示。')
+                      : t('到开阔处后，项圈的定位通常更容易更新。')}
                 </ThemedText>
                 {!deviceId && (
                   <Pressable
@@ -354,7 +369,7 @@ export default function TrackingScreen() {
                     style={[styles.button, { backgroundColor: theme.tintBackground }]}
                   >
                     <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                      去绑定项圈 ›
+                      {t('去绑定项圈 ›')}
                     </ThemedText>
                   </Pressable>
                 )}
@@ -363,17 +378,18 @@ export default function TrackingScreen() {
             <View style={[styles.divider, { borderTopColor: theme.backgroundSelected }]} />
             <LocationRow
               icon={{ ios: 'map.fill', android: 'map', web: 'map' }}
-              title="遛狗地图"
-              subtitle="广州南沙 · 已有路段评分"
+              title={t('遛狗地图')}
+              subtitle={t('广州南沙 · 已有路段评分')}
               onPress={() => router.push('/dog-map')}
             />
           </View>
         )}
         <View style={[styles.info, { borderColor: theme.backgroundSelected }]}>
-          <ThemedText type="smallBold">室内与室外定位独立</ThemedText>
+          <ThemedText type="smallBold">{t('室内与室外定位独立')}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            室内使用 UWB 测距与已标定地图，室外使用项圈
-            GNSS（WGS84）。两路坐标互不混用，页面不会自动切换场景。
+            {t(
+              '室内使用 UWB 测距与已标定地图，室外使用项圈 GNSS（WGS84）。两路坐标互不混用，页面不会自动切换场景。',
+            )}
           </ThemedText>
         </View>
       </View>
@@ -389,6 +405,7 @@ function ModeSegment({
   onChange: (mode: LocationMode) => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const items = [
     { value: 'indoor', label: '室内', icon: { ios: 'house.fill', android: 'home', web: 'home' } },
     {
@@ -400,7 +417,7 @@ function ModeSegment({
   return (
     <View
       accessibilityRole="tablist"
-      accessibilityLabel="定位场景"
+      accessibilityLabel={t('定位场景')}
       style={[styles.segment, { backgroundColor: theme.backgroundSelected }]}
     >
       {items.map((item) => {
@@ -410,7 +427,7 @@ function ModeSegment({
             key={item.value}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            accessibilityLabel={item.label}
+            accessibilityLabel={t(item.label)}
             onPress={() => onChange(item.value)}
             style={[styles.segmentItem, selected && { backgroundColor: theme.backgroundElement }]}
           >
@@ -423,7 +440,7 @@ function ModeSegment({
               type="smallBold"
               style={{ color: selected ? theme.text : theme.textSecondary }}
             >
-              {item.label}
+              {t(item.label)}
             </ThemedText>
           </Pressable>
         );
@@ -462,10 +479,11 @@ function LocationRow({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}，${subtitle}`}
+      accessibilityLabel={t('{title}，{subtitle}', { title, subtitle })}
       onPress={onPress}
       style={styles.row}
     >

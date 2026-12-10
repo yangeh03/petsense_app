@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { request } from '@/services/api';
 import type { UwbSetupSession as Session } from '@/services/uwb-setup';
 import { UwbAlignmentReview, UwbWalkPreview } from '@/components/location/uwb-alignment';
@@ -19,6 +20,7 @@ export function UwbSetup({
   onDragging: (value: boolean) => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [session, setSession] = useState<Session | null>(null);
   const [tag, setTag] = useState('0');
   const [error, setError] = useState('');
@@ -54,7 +56,7 @@ export function UwbSetup({
           }
         }
       } catch (reason) {
-        if (!stopped) setError(reason instanceof Error ? reason.message : '无法读取标定进度');
+        if (!stopped) setError(reason instanceof Error ? reason.message : t('无法读取标定进度'));
       } finally {
         if (!stopped) {
           setNow(Date.now());
@@ -69,7 +71,7 @@ export function UwbSetup({
       clearTimeout(timer);
       generation.current = current + 1;
     };
-  }, [deviceId]);
+  }, [deviceId, t]);
 
   async function act(action: string, extra: Record<string, unknown> = {}) {
     if (pending.current) return;
@@ -90,7 +92,7 @@ export function UwbSetup({
       }
     } catch (reason) {
       if (current === generation.current)
-        setActionError(reason instanceof Error ? reason.message : '标定操作失败');
+        setActionError(reason instanceof Error ? reason.message : t('标定操作失败'));
     } finally {
       pending.current = false;
       setBusy(false);
@@ -100,15 +102,22 @@ export function UwbSetup({
 
   return (
     <View style={{ gap: Spacing.three }}>
-      <ThemedText type="smallBold">新环境 · 基站标定</ThemedText>
+      <ThemedText type="smallBold">{t('新环境 · 基站标定')}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        固定 A0、A1、A2，避免三点共线。将 Tag
-        依次贴近每个基站，点击对应按键后保持静止，直到页面倒计时结束。其余两个基站须在线。
+        {t(
+          '固定 A0、A1、A2，避免三点共线。将 Tag 依次贴近每个基站，点击对应按键后保持静止，直到页面倒计时结束。其余两个基站须在线。',
+        )}
       </ThemedText>
       {session?.touchConfig && (
         <ThemedText type="small" themeColor="textSecondary">
-          每个基站采集 {session.touchConfig.durationS} 秒 · 至少 {session.touchConfig.minSamples}{' '}
-          个有效帧 · Tag 与基站距离不超过 {session.touchConfig.maxDistanceCm} cm
+          {t(
+            '每个基站采集 {duration} 秒 · 至少 {samples} 个有效帧 · Tag 与基站距离不超过 {distance} cm',
+            {
+              duration: session.touchConfig.durationS,
+              samples: session.touchConfig.minSamples,
+              distance: session.touchConfig.maxDistanceCm,
+            },
+          )}
         </ThemedText>
       )}
       {!session && (
@@ -118,7 +127,7 @@ export function UwbSetup({
             value={tag}
             onChangeText={setTag}
             keyboardType="number-pad"
-            placeholder="Tag ID（当前实验为 0）"
+            placeholder={t('Tag ID（当前实验为 0）')}
             placeholderTextColor={theme.textSecondary}
             style={{
               color: theme.text,
@@ -128,7 +137,7 @@ export function UwbSetup({
             }}
           />
           <ActionButton
-            label="开始 / 恢复标定"
+            label={t('开始 / 恢复标定')}
             onPress={() => void act('', { tagId: Number(tag) })}
             disabled={busy || !/^\d+$/.test(tag) || Number(tag) > 65535}
           />
@@ -142,7 +151,11 @@ export function UwbSetup({
           {[0, 1, 2].map((index) => (
             <View key={index}>
               <ActionButton
-                label={`A${index} · ${session.rows[index] ? '已采集，点击重采' : '贴近后开始采集'}`}
+                label={
+                  session.rows[index]
+                    ? t('A{index} · 已采集，点击重采', { index })
+                    : t('A{index} · 贴近后开始采集', { index })
+                }
                 onPress={() => void act('/touch', { anchor: index })}
                 disabled={
                   busy ||
@@ -157,11 +170,14 @@ export function UwbSetup({
           {session.capture && (
             <>
               <ThemedText type="small">
-                A{session.capture.anchor} · 已收到 {session.capture.samples} 帧 · 剩余{' '}
-                {Math.max(0, Math.ceil(session.capture.endsAt - now / 1000))} 秒
+                {t('A{anchor} · 已收到 {samples} 帧 · 剩余 {seconds} 秒', {
+                  anchor: session.capture.anchor,
+                  samples: session.capture.samples,
+                  seconds: Math.max(0, Math.ceil(session.capture.endsAt - now / 1000)),
+                })}
               </ThemedText>
               <ActionButton
-                label="取消本次采集"
+                label={t('取消本次采集')}
                 onPress={() => void act('/cancel')}
                 disabled={busy}
               />
@@ -172,17 +188,20 @@ export function UwbSetup({
               {session.anchors
                 .map((xy, index) => `A${index}: (${xy[0].toFixed(2)}, ${xy[1].toFixed(2)}) m`)
                 .join('\n')}
-              {'\n'}坐标系已建立。请保持基站固定，开始绕边采集。
+              {'\n'}
+              {t('坐标系已建立。请保持基站固定，开始绕边采集。')}
             </ThemedText>
           )}
           {session.anchors && (
             <View style={{ width: '100%', gap: Spacing.three }}>
-              <ThemedText type="smallBold">2 · 绕边采集</ThemedText>
+              <ThemedText type="smallBold">{t('2 · 绕边采集')}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                从一个转角附近出发，沿真实场地边缘缓慢走一圈，覆盖所有凹凸转角，回到起点附近后结束。不要长时间停在角落，基站全程保持固定。
+                {t(
+                  '从一个转角附近出发，沿真实场地边缘缓慢走一圈，覆盖所有凹凸转角，回到起点附近后结束。不要长时间停在角落，基站全程保持固定。',
+                )}
               </ThemedText>
               <ActionButton
-                label={session.walk ? '重新采集一圈（保留旧记录）' : '开始绕边采集'}
+                label={session.walk ? t('重新采集一圈（保留旧记录）') : t('开始绕边采集')}
                 onPress={() => void act('/walk/start')}
                 disabled={busy || session.phase === 'walking' || session.phase === 'processing'}
               />
@@ -190,42 +209,51 @@ export function UwbSetup({
                 <>
                   <UwbWalkPreview session={session} />
                   <ThemedText type="small">
-                    有效点 {session.walk.points} · 路程 {session.walk.lengthM.toFixed(1)} m ·
-                    首尾距离{' '}
-                    {session.walk.closureM == null ? '—' : `${session.walk.closureM.toFixed(2)} m`}
+                    {t('有效点 {points} · 路程 {length} m · 首尾距离 {closure}', {
+                      points: session.walk.points,
+                      length: session.walk.lengthM.toFixed(1),
+                      closure:
+                        session.walk.closureM == null
+                          ? '—'
+                          : `${session.walk.closureM.toFixed(2)} m`,
+                    })}
                   </ThemedText>
                   {session.phase === 'walking' && (
                     <ThemedText type="small">
                       {session.walk.ageMs == null || session.walk.ageMs > 2000
-                        ? '尚无新鲜定位，请检查三个基站和上传链路'
-                        : '正在接收新鲜定位'}{' '}
-                      · 无效帧 {session.walk.rejected}
+                        ? t('尚无新鲜定位，请检查三个基站和上传链路 · 无效帧 {rejected}', {
+                            rejected: session.walk.rejected,
+                          })
+                        : t('正在接收新鲜定位 · 无效帧 {rejected}', {
+                            rejected: session.walk.rejected,
+                          })}
                     </ThemedText>
                   )}
                 </>
               )}
               {session.phase === 'walking' && (
                 <ActionButton
-                  label="已回到起点，结束绕边"
+                  label={t('已回到起点，结束绕边')}
                   onPress={() => void act('/walk/stop')}
                   disabled={busy}
                 />
               )}
-              <ThemedText type="smallBold">3 · 导入点云并自动对齐</ThemedText>
+              <ThemedText type="smallBold">{t('3 · 导入点云并自动对齐')}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                用电脑将点云和已确认的地面 /
-                尺度参数导入下列后端地址。这里保留原有建图方式；基站坐标由触碰生成，无需手动输入。
+                {t(
+                  '用电脑将点云和已确认的地面 / 尺度参数导入下列后端地址。这里保留原有建图方式；基站坐标由触碰生成，无需手动输入。',
+                )}
               </ThemedText>
               {session.inputs &&
                 Object.entries(session.inputs).map(([kind, input]) => (
                   <View key={kind}>
                     <ThemedText type="small">
                       {kind === 'pointcloud'
-                        ? '点云 PLY'
+                        ? t('点云 PLY')
                         : kind === 'floor'
-                          ? '地面参数 JSON'
-                          : '可选：已确认变换 JSON'}{' '}
-                      · {input.present ? '已导入' : '等待导入'}
+                          ? t('地面参数 JSON')
+                          : t('可选：已确认变换 JSON')}{' '}
+                      · {input.present ? t('已导入') : t('等待导入')}
                     </ThemedText>
                     <ThemedText selectable type="small" themeColor="textSecondary">
                       {input.path}
@@ -235,10 +263,10 @@ export function UwbSetup({
               <ActionButton
                 label={
                   pendingAction === '/align'
-                    ? '正在提交对齐任务…'
+                    ? t('正在提交对齐任务…')
                     : session.phase === 'processing'
-                      ? '后台正在处理，请稍候…'
-                      : '生成俯视图并自动对齐'
+                      ? t('后台正在处理，请稍候…')
+                      : t('生成俯视图并自动对齐')
                 }
                 onPress={() => void act('/align')}
                 disabled={
@@ -254,9 +282,11 @@ export function UwbSetup({
                 )}
                 <ThemedText type="small" themeColor="textSecondary">
                   {pendingAction === '/align'
-                    ? '正在提交对齐任务，请稍候。'
+                    ? t('正在提交对齐任务，请稍候。')
                     : session.phase === 'processing'
-                      ? '正在生成俯视图并搜索对齐，完成后将在下方显示预览，可离开页面后返回查看。'
+                      ? t(
+                          '正在生成俯视图并搜索对齐，完成后将在下方显示预览，可离开页面后返回查看。',
+                        )
                       : session.message}
                 </ThemedText>
                 {actionError !== '' && <ThemedText type="small">{actionError}</ThemedText>}
@@ -277,7 +307,7 @@ export function UwbSetup({
                 )}
               {session.phase === 'published' && (
                 <ThemedText type="small">
-                  地图已启用。返回位置页即可看到室内位置实时更新；灰点只表示最后位置。
+                  {t('地图已启用。返回位置页即可看到室内位置实时更新；灰点只表示最后位置。')}
                 </ThemedText>
               )}
             </View>

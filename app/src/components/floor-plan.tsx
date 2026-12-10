@@ -13,6 +13,8 @@ import Svg, {
 } from 'react-native-svg';
 import { useEffect, useRef, useState } from 'react';
 
+import { useTranslation } from '@/i18n';
+
 /**
  * 家庭俯视户型图 + 宠物实时移动引擎（自 Petsense-demo 完整移植）。
  * 位置数据为演示路线（写死的巡游路径 + 行为状态机）；后续接入真实 UWB 时
@@ -91,6 +93,7 @@ export function FloorPlan({
   mapStyle: 'real' | 'cartoon';
 }) {
   const [position, setPosition] = useState<Point>(route[0]);
+  const { t } = useTranslation();
   const [angle, setAngle] = useState(0);
   const [trail, setTrail] = useState<Point[]>(route.slice(0, 1));
   const [pulse, setPulse] = useState(false);
@@ -358,7 +361,7 @@ export function FloorPlan({
             />
             <Rect x="16" y="-13" width="92" height="34" rx="17" fill="#31a66d" />
             <Text x="62" y="10" fill="white" fontSize="17" fontWeight="700" textAnchor="middle">
-              活动区
+              {t('活动区')}
             </Text>
           </G>
         </G>
@@ -368,49 +371,53 @@ export function FloorPlan({
       {mapStyle === 'real' ? (
         <G textAnchor="middle" fontWeight="700">
           {[
-            { x: 183, y: 182, label: '次卧' },
-            { x: 431, y: 170, label: '卫生间' },
-            { x: 700, y: 177, label: '厨房' },
-            { x: 190, y: 525, label: '主卧' },
-            { x: 610, y: 470, label: '客厅' },
-            { x: 610, y: 734, label: '阳台' },
-          ].map((item) => (
-            <G key={item.label} transform={`translate(${item.x} ${item.y})`}>
-              <Rect
-                x={item.label.length > 2 ? -43 : -37}
-                y={-18}
-                width={item.label.length > 2 ? 86 : 74}
-                height={34}
-                rx={17}
-                fill="rgba(33,42,40,0.63)"
-                stroke="rgba(255,255,255,0.55)"
-                strokeWidth="1"
-              />
-              <Text y={5} fill="white" fontSize="15">
-                {item.label}
-              </Text>
-            </G>
-          ))}
+            { x: 183, y: 182, label: t('次卧') },
+            { x: 431, y: 170, label: t('卫生间') },
+            { x: 700, y: 177, label: t('厨房') },
+            { x: 190, y: 525, label: t('主卧') },
+            { x: 610, y: 470, label: t('客厅') },
+            { x: 610, y: 734, label: t('阳台') },
+          ].map((item) => {
+            // 中文按 2/3 字用固定胶囊宽度；英文更长，按文字长度放宽，保证字不溢出。
+            const width = Math.max(item.label.length > 2 ? 86 : 74, item.label.length * 9 + 18);
+            return (
+              <G key={item.label} transform={`translate(${item.x} ${item.y})`}>
+                <Rect
+                  x={-width / 2}
+                  y={-18}
+                  width={width}
+                  height={34}
+                  rx={17}
+                  fill="rgba(33,42,40,0.63)"
+                  stroke="rgba(255,255,255,0.55)"
+                  strokeWidth="1"
+                />
+                <Text y={5} fill="white" fontSize="15">
+                  {item.label}
+                </Text>
+              </G>
+            );
+          })}
         </G>
       ) : (
         <G fill="#394543" fontSize="22" fontWeight="700" textAnchor="middle">
           <Text x="190" y="188">
-            次卧
+            {t('次卧')}
           </Text>
           <Text x="431" y="170">
-            卫生间
+            {t('卫生间')}
           </Text>
           <Text x="685" y="177">
-            厨房
+            {t('厨房')}
           </Text>
           <Text x="192" y="515">
-            主卧
+            {t('主卧')}
           </Text>
           <Text x="605" y="470">
-            客厅
+            {t('客厅')}
           </Text>
           <Text x="606" y="744">
-            阳台
+            {t('阳台')}
           </Text>
         </G>
       )}

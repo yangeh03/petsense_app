@@ -24,6 +24,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useObservations } from '@/hooks/use-observations';
 import { useTelemetry } from '@/hooks/use-telemetry';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation } from '@/i18n';
 import { clockTime } from '@/services/observation-view';
 import { parseTelemetryMessage } from '@/services/telemetry-service';
 
@@ -31,6 +32,7 @@ export default function DashboardScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user, loading: authLoading } = useAuth();
   const { latest: live, displayState, isFresh, now, series, demo } = useTelemetry();
   const {
@@ -64,14 +66,14 @@ export default function DashboardScreen() {
   const hasCoverage = !!summary?.firstObservedAt;
   const online = !!matchingLive && current;
   const statusLabel = replay
-    ? '正在回放实验数据'
+    ? t('正在回放实验数据')
     : online
-      ? '项圈在线'
+      ? t('项圈在线')
       : current
-        ? `最近同步 ${clockTime(frame!.receivedAt)}`
+        ? t('最近同步 {time}', { time: clockTime(frame!.receivedAt) })
         : matchingSnapshot
-          ? `最近更新 ${clockTime(matchingSnapshot.receivedAt)}`
-          : '等待项圈数据';
+          ? t('最近更新 {time}', { time: clockTime(matchingSnapshot.receivedAt) })
+          : t('等待项圈数据');
   const format = (value: number | undefined, decimals = 0) =>
     value !== undefined && Number.isFinite(value) && value > 0 ? value.toFixed(decimals) : '—';
 
@@ -100,7 +102,7 @@ export default function DashboardScreen() {
         >
           <View style={styles.heading}>
             <ThemedText type="small" themeColor="textSecondary">
-              {new Date(now).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })}
+              {new Date(now).toLocaleDateString(dateLocale(), { month: 'long', day: 'numeric' })}
             </ThemedText>
             <NotificationBell />
           </View>
@@ -108,10 +110,10 @@ export default function DashboardScreen() {
           <View style={styles.welcome}>
             <ThemedText style={[styles.pageTitle, { fontFamily: Fonts.rounded }]}>
               {replay
-                ? '实验数据回放'
+                ? t('实验数据回放')
                 : pet
-                  ? `${greeting(now)}，${pet.name}！`
-                  : '和它一起，好好生活'}
+                  ? t('{greeting}，{name}！', { greeting: greeting(now, t), name: pet.name })
+                  : t('和它一起，好好生活')}
             </ThemedText>
           </View>
           {error ? (
@@ -122,33 +124,33 @@ export default function DashboardScreen() {
             >
               <ThemedText type="small">{error}</ThemedText>
               <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                重新加载
+                {t('重新加载')}
               </ThemedText>
             </Pressable>
           ) : null}
           {replay ? (
             <>
               <View style={[styles.card, { backgroundColor: theme.tintBackground }]}>
-                <ThemedText style={styles.sectionTitle}>真实实验数据 · 循环回放</ThemedText>
+                <ThemedText style={styles.sectionTitle}>{t('真实实验数据 · 循环回放')}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  录制数据，不计入今日记录。
+                  {t('录制数据，不计入今日记录。')}
                 </ThemedText>
               </View>
               <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-                <ThemedText style={styles.sectionTitle}>实验中的读数</ThemedText>
+                <ThemedText style={styles.sectionTitle}>{t('实验中的读数')}</ThemedText>
                 <View style={styles.metrics}>
                   <Metric
-                    label="心率"
+                    label={t('心率')}
                     value={format(live?.health?.valid ? live.health.heartRate : undefined)}
                     unit="bpm"
                   />
                   <Metric
-                    label="血氧"
+                    label={t('血氧')}
                     value={format(live?.health?.valid ? live.health.spo2 : undefined)}
                     unit="%"
                   />
                   <Metric
-                    label="传感器温度"
+                    label={t('传感器温度')}
                     value={format(live?.health?.valid ? live.health.bodyTemp : undefined, 1)}
                     unit="℃"
                   />
@@ -159,27 +161,27 @@ export default function DashboardScreen() {
             <ActivityIndicator color={theme.tint} />
           ) : !demo && !user ? (
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText style={styles.sectionTitle}>从认识你的宠物开始</ThemedText>
+              <ThemedText style={styles.sectionTitle}>{t('从认识你的宠物开始')}</ThemedText>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/login')}
                 style={[styles.button, { backgroundColor: theme.tintBackground }]}
               >
                 <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                  登录 / 注册
+                  {t('登录 / 注册')}
                 </ThemedText>
               </Pressable>
             </View>
           ) : dashboard && !pet ? (
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText style={styles.sectionTitle}>先建立一份宠物档案</ThemedText>
+              <ThemedText style={styles.sectionTitle}>{t('先建立一份宠物档案')}</ThemedText>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/setup')}
                 style={[styles.button, { backgroundColor: theme.tintBackground }]}
               >
                 <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                  建立档案与连接项圈
+                  {t('建立档案与连接项圈')}
                 </ThemedText>
               </Pressable>
             </View>
@@ -196,7 +198,11 @@ export default function DashboardScreen() {
                   frame={frame}
                   current={current}
                   statusLabel={
-                    !pet.device_id ? '等待绑定项圈' : frame ? '项圈暂未在线' : '等待首次观测'
+                    !pet.device_id
+                      ? t('等待绑定项圈')
+                      : frame
+                        ? t('项圈暂未在线')
+                        : t('等待首次观测')
                   }
                   refreshVersion={mediaRefresh}
                   onEdit={() => router.push('/pet')}
@@ -242,7 +248,7 @@ export default function DashboardScreen() {
                 onPress={() => void reload()}
                 style={styles.card}
               >
-                <ThemedText>暂时无法加载宠物档案，点击重试。</ThemedText>
+                <ThemedText>{t('暂时无法加载宠物档案，点击重试。')}</ThemedText>
               </Pressable>
             )
           )}
@@ -253,13 +259,13 @@ export default function DashboardScreen() {
   );
 }
 
-function greeting(now: number) {
+function greeting(now: number, t: (key: string) => string) {
   const hour = new Date(now).getHours();
-  if (hour < 5) return '夜深了';
-  if (hour < 11) return '早上好';
-  if (hour < 14) return '中午好';
-  if (hour < 18) return '下午好';
-  return '晚上好';
+  if (hour < 5) return t('夜深了');
+  if (hour < 11) return t('早上好');
+  if (hour < 14) return t('中午好');
+  if (hour < 18) return t('下午好');
+  return t('晚上好');
 }
 
 function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {

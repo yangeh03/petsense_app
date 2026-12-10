@@ -1,5 +1,6 @@
 import { leafletCss, leafletJs } from '@/generated/leaflet-assets';
 
+import { t } from '@/i18n';
 import type { DogMapCoverage } from '@/types/dog-map';
 
 export type DogMapDocumentPoint = {
@@ -23,6 +24,8 @@ export type DogMapConfig = {
  * 遛狗地图文档：本地 Leaflet + 远程 WGS84 瓦片。入口自适应覆盖范围缩放；
  * 低层级按网格聚合密集点，点击单点回传选中；离开覆盖范围提示可一键复位。
  * 不加载外部脚本，不访问上游评分页面。
+ *
+ * 覆盖范围外扩 25%，用于判断用户是否已浏览到无评分区域（padded）。
  */
 export function dogMapDocument(config: DogMapConfig) {
   const payload = JSON.stringify({
@@ -33,13 +36,14 @@ export function dogMapDocument(config: DogMapConfig) {
     coverage: config.coverage,
     points: config.points.map((point) => [point.longitude, point.latitude, point.score]),
   }).replace(/</g, '\\u003c');
+  const ariaLabel = t('遛狗评分地图');
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'">
 <style>${leafletCss}</style><style>html,body,#map{height:100%;width:100%;margin:0}#map{background:${config.background}}.leaflet-control-attribution{font-size:10px}
 .pin,.cluster{background:transparent;border:0}.pin span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:${config.tint};color:#fff;font:600 12px/1 -apple-system,PingFang SC,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .pin.selected span{outline:3px solid ${config.background};outline-offset:1px}
 .cluster span{display:grid;place-items:center;min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:${config.textSecondary};color:#fff;font:600 11px/1 -apple-system,PingFang SC,sans-serif;font-variant-numeric:tabular-nums}</style></head>
-<body><div id="map" aria-label="遛狗评分地图"></div><script>${leafletJs}</script><script>
+<body><div id="map" aria-label="${ariaLabel}"></div><script>${leafletJs}</script><script>
 (function(){
   const config=${payload};
   function notify(type,value){
@@ -56,7 +60,6 @@ export function dogMapDocument(config: DogMapConfig) {
   tiles.on('loading',function(){tileLoaded=false;clearTimeout(errorTimer);errorTimer=setTimeout(fail,12000);});
   const layer=L.layerGroup().addTo(map);
   const bounds=L.latLngBounds([[config.coverage.south,config.coverage.west],[config.coverage.north,config.coverage.east]]);
-  // 覆盖范围外扩 25%，用于判断用户是否已浏览到无评分区域。
   const padded=L.latLngBounds(
     [[config.coverage.south-(config.coverage.north-config.coverage.south)*.25,config.coverage.west-(config.coverage.east-config.coverage.west)*.25],
      [config.coverage.north+(config.coverage.north-config.coverage.south)*.25,config.coverage.east+(config.coverage.east-config.coverage.west)*.25]]);

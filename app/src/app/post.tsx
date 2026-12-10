@@ -20,6 +20,7 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation } from '@/i18n';
 import {
   ApiError,
   deletePost,
@@ -37,6 +38,7 @@ export default function PostScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const params = useLocalSearchParams<{ id: string; commentId?: string }>();
   const id = Number(params.id);
@@ -64,7 +66,7 @@ export default function PostScreen() {
   const load = useCallback(async () => {
     const current = ++sequence.current;
     if (!Number.isSafeInteger(id) || id <= 0) {
-      setFailure({ kind: 'invalid', message: '帖子链接无效' });
+      setFailure({ kind: 'invalid', message: t('帖子链接无效') });
       setLoadedFor(viewerId);
       setLoading(false);
       return;
@@ -81,17 +83,17 @@ export default function PostScreen() {
       // 404/410 是确定的终态：内容已删除、受众不包含当前访客，或从未存在。重试没有意义。
       if (exc instanceof ApiError && (exc.status === 404 || exc.status === 410)) {
         setPost(null);
-        setFailure({ kind: 'unavailable', message: '内容已删除或对你不可见' });
+        setFailure({ kind: 'unavailable', message: t('内容已删除或对你不可见') });
       } else {
         setFailure({
           kind: 'network',
-          message: exc instanceof Error ? exc.message : '帖子加载失败，请重试',
+          message: exc instanceof Error ? exc.message : t('帖子加载失败，请重试'),
         });
       }
     } finally {
       if (current === sequence.current) setLoading(false);
     }
-  }, [id, viewerId]);
+  }, [id, viewerId, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -113,7 +115,7 @@ export default function PostScreen() {
         current ? { ...current, liked_by_me: result.liked, likes: result.likes } : current,
       );
     } catch (exc) {
-      Alert.alert('点赞失败', exc instanceof Error ? exc.message : '请重试');
+      Alert.alert(t('点赞失败'), exc instanceof Error ? exc.message : t('请重试'));
     }
   };
 
@@ -128,21 +130,21 @@ export default function PostScreen() {
         current ? { ...current, bookmarked_by_me: result.bookmarked } : current,
       );
     } catch (exc) {
-      Alert.alert('收藏失败', exc instanceof Error ? exc.message : '请重试');
+      Alert.alert(t('收藏失败'), exc instanceof Error ? exc.message : t('请重试'));
     }
   };
 
   return (
     <ThemedView style={[styles.screen, { paddingTop: insets.top + Spacing.two }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} accessibilityLabel="返回社区">
+        <Pressable onPress={() => router.back()} accessibilityLabel={t('返回社区')}>
           <SymbolView
             name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
             size={24}
             tintColor={theme.tint}
           />
         </Pressable>
-        <ThemedText type="subtitle">帖子详情</ThemedText>
+        <ThemedText type="subtitle">{t('帖子详情')}</ThemedText>
         <View style={styles.headerSpacer} />
       </View>
       {loading || loadedFor !== viewerId ? (
@@ -155,11 +157,11 @@ export default function PostScreen() {
               void load();
             }}
             style={styles.center}
-            accessibilityLabel="重新加载帖子"
+            accessibilityLabel={t('重新加载帖子')}
           >
             <ThemedText style={{ color: theme.danger }}>{failure.message}</ThemedText>
             <ThemedText type="small" style={{ color: theme.tintForeground }}>
-              点击重试
+              {t('点击重试')}
             </ThemedText>
           </Pressable>
         ) : (
@@ -177,9 +179,9 @@ export default function PostScreen() {
             <Pressable
               onPress={() => router.back()}
               style={[styles.backButton, { backgroundColor: theme.backgroundSelected }]}
-              accessibilityLabel="返回"
+              accessibilityLabel={t('返回')}
             >
-              <ThemedText type="smallBold">返回</ThemedText>
+              <ThemedText type="smallBold">{t('返回')}</ThemedText>
             </Pressable>
           </View>
         )
@@ -200,7 +202,7 @@ export default function PostScreen() {
               void deletePost(item.id)
                 .then(() => router.back())
                 .catch((exc) =>
-                  Alert.alert('删除失败', exc instanceof Error ? exc.message : '请重试'),
+                  Alert.alert(t('删除失败'), exc instanceof Error ? exc.message : t('请重试')),
                 );
             }}
           />
@@ -210,7 +212,7 @@ export default function PostScreen() {
                 <Pressable
                   key={media.url}
                   onPress={() => setFullIndex(index)}
-                  accessibilityLabel={`查看第 ${index + 1} 张图片`}
+                  accessibilityLabel={t('查看第 {index} 张图片', { index: index + 1 })}
                 >
                   <Image
                     source={socialImageSource(media.url)}
@@ -223,7 +225,7 @@ export default function PostScreen() {
             </ScrollView>
           )}
           <ThemedText type="small" themeColor="textSecondary">
-            {new Date(post.created_at).toLocaleString()}
+            {new Date(post.created_at).toLocaleString(dateLocale())}
           </ThemedText>
         </ScrollView>
       ) : null}
@@ -245,7 +247,7 @@ export default function PostScreen() {
           <Pressable
             onPress={() => setFullIndex(null)}
             style={[styles.closeImage, { top: insets.top + Spacing.two }]}
-            accessibilityLabel="关闭图片"
+            accessibilityLabel={t('关闭图片')}
           >
             <SymbolView
               name={{ ios: 'xmark', android: 'close', web: 'close' }}
@@ -276,14 +278,14 @@ export default function PostScreen() {
                 onPress={() => stepGallery(-1)}
                 disabled={fullIndex === 0}
                 style={[styles.pageZone, styles.pageZoneLeft]}
-                accessibilityLabel="上一张"
+                accessibilityLabel={t('上一张')}
                 accessibilityRole="button"
               />
               <Pressable
                 onPress={() => stepGallery(1)}
                 disabled={fullIndex >= gallery.length - 1}
                 style={[styles.pageZone, styles.pageZoneRight]}
-                accessibilityLabel="下一张"
+                accessibilityLabel={t('下一张')}
                 accessibilityRole="button"
               />
             </>

@@ -3,13 +3,18 @@ const { test } = require('node:test');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
+const { i18nStub } = require('./helpers/i18n-stub.cjs');
 function load(file, dependencies = {}) {
   const module = { exports: {} };
   vm.runInNewContext(
     ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname, file), 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }).outputText,
-    { module, exports: module.exports, require: (name) => dependencies[name] },
+    {
+      module,
+      exports: module.exports,
+      require: (name) => (name === '@/i18n' ? i18nStub : dependencies[name]),
+    },
   );
   return module.exports;
 }

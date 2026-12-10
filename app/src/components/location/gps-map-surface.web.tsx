@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 
+import { useTranslation } from '@/i18n';
+
 import type { GpsMapSurfaceProps } from './gps-map-surface.types';
 
 export function GpsMapSurface({
@@ -10,6 +12,7 @@ export function GpsMapSurface({
   onError,
 }: GpsMapSurfaceProps) {
   const ref = useRef<HTMLIFrameElement>(null);
+  const { t } = useTranslation();
   const { latitude, longitude } = point;
   useEffect(() => {
     const handler = (event: MessageEvent) => {
@@ -35,7 +38,7 @@ export function GpsMapSurface({
   return (
     <iframe
       ref={ref}
-      title="项圈 GPS 地图"
+      title={t('项圈 GPS 地图')}
       srcDoc={html}
       sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       referrerPolicy="strict-origin-when-cross-origin"

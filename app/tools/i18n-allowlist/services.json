@@ -1,0 +1,304 @@
+{
+  "entries": [
+    {
+      "file": "src/hooks/use-auth.tsx",
+      "literal": "useAuth 必须在 <AuthProvider> 内部使用",
+      "reason": "开发期异常信息：只在缺少 AuthProvider 时抛出，界面不会展示，不随界面语言翻译"
+    },
+    {
+      "file": "src/services/form-upload.ts",
+      "literal": "原生端请使用 sendMultipart 上传（expo/fetch 不支持 {uri} FormData part）",
+      "reason": "开发期错误信息：提示调用方用错了上传通道，不是用户可读文案"
+    },
+    {
+      "file": "src/services/form-upload.ts",
+      "literal": "sendMultipart 仅用于原生端，Web 端请走 fetch + FormData",
+      "reason": "开发期错误信息：提示调用方用错了上传通道，不是用户可读文案"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "请先绑定项圈",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译；这里保持稳定中文口径，tracking.tsx 对它做恒等比较"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "回放模式不显示实时 GPS",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "等待项圈 GPS 数据",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "定位时间异常",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "项圈尚未上报 GPS",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "GPS 定位已过期",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译；tracking.tsx 对它做恒等比较，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "GPS 已定位",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "等待项圈更新 GPS",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "GPS 已关闭",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "GPS 启动中",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "GPS 搜星中，请将天线置于开阔处",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "GPS 暂不可用",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/gps-view.ts",
+      "literal": "等待 GPS 定位",
+      "reason": "GPS 状态码：中文原文是翻译 key，界面用 t(gps.status) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "站立",
+      "reason": "动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "坐着",
+      "reason": "动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "趴着",
+      "reason": "动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "走动",
+      "reason": "动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "跳跃",
+      "reason": "动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "暂未识别",
+      "reason": "动作/声音枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "识别准备中",
+      "reason": "动作/声音枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "吠叫",
+      "reason": "声音枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "嚎叫",
+      "reason": "声音枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "呜咽",
+      "reason": "声音枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "其他声音",
+      "reason": "声音枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/observation-view.ts",
+      "literal": "安静",
+      "reason": "声音枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-avatar.ts",
+      "literal": "站立",
+      "reason": "形象动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-avatar.ts",
+      "literal": "坐着",
+      "reason": "形象动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-avatar.ts",
+      "literal": "趴着",
+      "reason": "形象动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-avatar.ts",
+      "literal": "走动",
+      "reason": "形象动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-avatar.ts",
+      "literal": "奔跑",
+      "reason": "形象动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-avatar.ts",
+      "literal": "嗅闻",
+      "reason": "形象动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-avatar.ts",
+      "literal": "跳跃",
+      "reason": "形象动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-avatar.ts",
+      "literal": "进食",
+      "reason": "形象动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-avatar.ts",
+      "literal": "睡觉",
+      "reason": "形象动作枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-profile.ts",
+      "literal": "狗狗",
+      "reason": "物种枚举表的值：中文原文是翻译 key，界面用 t(item.label) 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-profile.ts",
+      "literal": "猫咪",
+      "reason": "物种枚举表的值：中文原文是翻译 key，界面用 t(item.label) 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/pet-profile.ts",
+      "literal": "兔子",
+      "reason": "物种枚举表的值：中文原文是翻译 key，界面用 t(item.label) 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "吠叫",
+      "reason": "声音枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "嚎叫",
+      "reason": "声音枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "疑似呜咽",
+      "reason": "声音枚举表的值：中文原文是翻译 key，读取处用 t() 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "声音未连接",
+      "reason": "声音状态码：中文原文是翻译 key，界面用 t(label) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "声音未更新",
+      "reason": "声音状态码：中文原文是翻译 key，界面用 t(label) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "声音识别准备中",
+      "reason": "声音状态码：中文原文是翻译 key，界面用 t(label) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "安静",
+      "reason": "声音状态码：中文原文是翻译 key，界面用 t(label) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "声音暂未识别",
+      "reason": "声音状态码：中文原文是翻译 key，界面用 t(label) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "正在吠叫",
+      "reason": "声音状态码：中文原文是翻译 key，界面用 t(label) 翻译；pet-status-strip.tsx 对它做恒等比较判断吠叫态"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "正在嚎叫",
+      "reason": "声音状态码：中文原文是翻译 key，界面用 t(label) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/sound-view.ts",
+      "literal": "其他声音",
+      "reason": "声音状态码：中文原文是翻译 key，界面用 t(label) 翻译，这里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/vitals-view.ts",
+      "literal": "心率",
+      "reason": "体征表的值：中文原文是翻译 key，界面用 t(vital.label) 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/vitals-view.ts",
+      "literal": "血氧",
+      "reason": "体征表的值：中文原文是翻译 key，界面用 t(vital.label) 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/services/vitals-view.ts",
+      "literal": "传感器温度",
+      "reason": "体征表的值：中文原文是翻译 key，界面用 t(vital.label) 取译文，表里保持稳定中文口径"
+    },
+    {
+      "file": "src/stores/companion-settings.ts",
+      "literal": "照料助手",
+      "reason": "助手名的存储默认值：服务端会把它当设定值存下来，存储口径不随界面语言变化；展示处只翻译「仍是默认名」这一种情况"
+    },
+    {
+      "file": "src/hooks/use-display-plan.ts",
+      "literal": "底图设备不匹配",
+      "reason": "内部异常，被 catch 替换为用户可见文案，不直接展示"
+    },
+    {
+      "file": "src/hooks/use-display-plan.ts",
+      "literal": "底图数据不完整",
+      "reason": "内部异常，被 catch 替换为用户可见文案，不直接展示"
+    },
+    {
+      "file": "src/services/map-pet.ts",
+      "literal": "动作待识别",
+      "reason": "回退标签，渲染处由 map-viewport 的 t(pet.label) 翻译"
+    },
+    {
+      "file": "src/services/map-pet.ts",
+      "literal": "宠物",
+      "reason": "回退名，渲染处由 map-viewport 的 t(pet.name) 翻译"
+    },
+    {
+      "file": "src/services/demo-telemetry.ts",
+      "literal": "演示数据",
+      "reason": "演示数据字段，当前无渲染方"
+    }
+  ]
+}

@@ -5,12 +5,17 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 const ts = require('typescript');
 
+const { i18nStub } = require('./helpers/i18n-stub.cjs');
 const exportsObject = {};
 const code = ts.transpileModule(
   fs.readFileSync(path.join(__dirname, '../src/services/map-image.ts'), 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
-vm.runInNewContext(code, { exports: exportsObject, atob });
+vm.runInNewContext(code, {
+  exports: exportsObject,
+  atob,
+  require: (name) => (name === '@/i18n' ? i18nStub : undefined),
+});
 const { checkMapImage, updateMapImageLoad } = exportsObject;
 const png = fs.readFileSync(
   path.join(__dirname, '../../server/petsense/uwb/assets/reconstruction-room-v1/floorplan.png'),

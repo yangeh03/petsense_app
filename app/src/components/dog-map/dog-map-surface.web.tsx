@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+import { useTranslation } from '@/i18n';
+
 import type { DogMapFocus, DogMapSurfaceProps } from './dog-map-surface.types';
 
 export function DogMapSurface({
@@ -11,6 +13,7 @@ export function DogMapSurface({
   onError,
 }: DogMapSurfaceProps) {
   const ref = useRef<HTMLIFrameElement>(null);
+  const { t } = useTranslation();
   const injectedFocus = useRef(-1);
   const injectedReset = useRef(0);
   const pendingFocus = useRef<DogMapFocus | null>(null);
@@ -47,7 +50,7 @@ export function DogMapSurface({
   return (
     <iframe
       ref={ref}
-      title="遛狗评分地图"
+      title={t('遛狗评分地图')}
       srcDoc={html}
       sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       referrerPolicy="strict-origin-when-cross-origin"

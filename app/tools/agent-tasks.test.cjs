@@ -10,7 +10,7 @@ test('delegation book is a registered route reachable from the companion header'
   const companion = read('app/(tabs)/agent.tsx');
   const book = read('app/agent-tasks.tsx');
 
-  assert.match(layout, /name="agent-tasks"[^]*title: '委托簿'/);
+  assert.match(layout, /name="agent-tasks"[^]*title: t\('委托簿'\)/);
   assert.match(companion, /router\.push\('\/agent-tasks'\)/);
   assert.match(complement(companion), /查看委托簿/);
   // 委托簿操作直接生效（D3），状态与提示如实呈现

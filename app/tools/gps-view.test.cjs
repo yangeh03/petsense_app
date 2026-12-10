@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 const ts = require('typescript');
 
+const { i18nStub } = require('./helpers/i18n-stub.cjs');
 function load(
   file,
   requireStub = () => {
@@ -66,7 +67,9 @@ test('a current REST snapshot initializes GPS and newer no-fix telemetry clears 
 });
 
 const assets = load('../src/generated/leaflet-assets.ts');
-const { gpsMapDocument } = load('../src/services/gps-map-document.ts', () => assets);
+const { gpsMapDocument } = load('../src/services/gps-map-document.ts', (id) =>
+  id === '@/i18n' ? i18nStub : assets,
+);
 test('local Leaflet map follows real updates, allows panning and recenters on demand', () => {
   const html = gpsMapDocument(
     '#E8835C',

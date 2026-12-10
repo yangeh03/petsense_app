@@ -22,6 +22,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { usePetChanges } from '@/hooks/use-pet-changes';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import {
   absoluteUrl,
   deletePost,
@@ -39,6 +40,7 @@ export default function UserScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string }>();
   const userId = Number(params.id);
   const { user } = useAuth();
@@ -67,7 +69,7 @@ export default function UserScreen() {
   const sequence = useRef(0);
   const load = useCallback(async () => {
     if (!Number.isFinite(userId)) {
-      setLoadError('用户不存在或已注销');
+      setLoadError(t('用户不存在或已注销'));
       setLoading(false);
       return;
     }
@@ -98,7 +100,7 @@ export default function UserScreen() {
           setPosts([]);
         }
         setLoadedFor(viewerId);
-        setLoadError('资料加载失败，请检查网络后重试');
+        setLoadError(t('资料加载失败，请检查网络后重试'));
       }
     } finally {
       if (current === sequence.current) {
@@ -106,7 +108,7 @@ export default function UserScreen() {
         setRefreshing(false);
       }
     }
-  }, [userId, viewerId, loadedFor]);
+  }, [userId, viewerId, loadedFor, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -159,7 +161,7 @@ export default function UserScreen() {
       .catch((exc) => {
         if (currentRequest === sequence.current)
           setProfile((current) => (current ? { ...current, ...previous } : current));
-        Alert.alert('关注失败', exc instanceof Error ? exc.message : '请重试');
+        Alert.alert(t('关注失败'), exc instanceof Error ? exc.message : t('请重试'));
       })
       .finally(() => setFollowPending(false));
   };
@@ -174,7 +176,7 @@ export default function UserScreen() {
           current ? { ...current, posts_count: current.posts_count - 1 } : current,
         );
       })
-      .catch((exc) => Alert.alert('删除失败', exc instanceof Error ? exc.message : '请重试'));
+      .catch((exc) => Alert.alert(t('删除失败'), exc instanceof Error ? exc.message : t('请重试')));
   };
 
   const loadMore = async () => {
@@ -192,7 +194,7 @@ export default function UserScreen() {
       setPageError('');
     } catch (exc) {
       if (currentRequest === sequence.current)
-        setPageError(exc instanceof Error ? exc.message : '加载更多失败');
+        setPageError(exc instanceof Error ? exc.message : t('加载更多失败'));
     } finally {
       setLoadingMore(false);
     }
@@ -217,7 +219,7 @@ export default function UserScreen() {
           onPress={() => router.back()}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel="返回"
+          accessibilityLabel={t('返回')}
           style={styles.back}
         >
           <SymbolView
@@ -226,7 +228,7 @@ export default function UserScreen() {
             tintColor={theme.tint}
           />
           <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-            返回
+            {t('返回')}
           </ThemedText>
         </Pressable>
 
@@ -242,7 +244,7 @@ export default function UserScreen() {
             </ThemedText>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="重试加载"
+              accessibilityLabel={t('重试加载')}
               onPress={() => {
                 setLoading(true);
                 void load();
@@ -254,7 +256,7 @@ export default function UserScreen() {
               ]}
             >
               <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                重试
+                {t('重试')}
               </ThemedText>
             </Pressable>
           </View>
@@ -269,7 +271,12 @@ export default function UserScreen() {
                 onPress={storyCount > 0 ? () => router.push(`/story?userId=${userId}`) : undefined}
                 disabled={storyCount === 0}
                 accessibilityLabel={
-                  storyCount > 0 ? `查看 ${profile.displayName} 的 ${storyCount} 条故事` : undefined
+                  storyCount > 0
+                    ? t('查看 {name} 的 {count} 条故事', {
+                        name: profile.displayName,
+                        count: storyCount,
+                      })
+                    : undefined
                 }
                 style={[
                   styles.avatar,
@@ -284,8 +291,8 @@ export default function UserScreen() {
                   {profile.displayName}
                 </ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  @{profile.username} · {profile.pets.length} 只宠物
-                  {storyCount > 0 ? ` · ${storyCount} 条故事` : ''}
+                  @{profile.username} · {t('{count} 只宠物', { count: profile.pets.length })}
+                  {storyCount > 0 ? ' · ' + t('{count} 条故事', { count: storyCount }) : ''}
                 </ThemedText>
               </View>
               {!isMe && (
@@ -304,22 +311,22 @@ export default function UserScreen() {
                     type="smallBold"
                     style={{ color: profile.is_following ? theme.textSecondary : theme.onTint }}
                   >
-                    {profile.is_following ? '已关注' : '关注'}
+                    {profile.is_following ? t('已关注') : t('关注@verb')}
                   </ThemedText>
                 </Pressable>
               )}
             </View>
 
             <ThemedView type="backgroundElement" style={styles.statsRow}>
-              <StatCell value={profile.posts_count} label="帖子" />
+              <StatCell value={profile.posts_count} label={t('帖子')} />
               <StatCell
                 value={profile.followers}
-                label="粉丝"
+                label={t('粉丝')}
                 onPress={() => setFollowListKind('followers')}
               />
               <StatCell
                 value={profile.following}
-                label="关注"
+                label={t('关注')}
                 onPress={() => setFollowListKind('following')}
               />
             </ThemedView>
@@ -353,7 +360,7 @@ export default function UserScreen() {
             <View style={styles.feed}>
               {visiblePosts.length === 0 ? (
                 <ThemedText type="small" themeColor="textSecondary" style={styles.empty}>
-                  TA 还没有发过帖子
+                  {t('TA 还没有发过帖子')}
                 </ThemedText>
               ) : (
                 visiblePosts.map((post) => (
@@ -396,7 +403,10 @@ export default function UserScreen() {
                           );
                         })
                         .catch((exc) =>
-                          Alert.alert('收藏失败', exc instanceof Error ? exc.message : '请重试'),
+                          Alert.alert(
+                            t('收藏失败'),
+                            exc instanceof Error ? exc.message : t('请重试'),
+                          ),
                         );
                     }}
                     onOpenAuthor={() => {}}
@@ -407,7 +417,7 @@ export default function UserScreen() {
               {!!nextCursor && (
                 <Pressable onPress={() => void loadMore()}>
                   <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                    {loadingMore ? '加载中…' : '加载更多帖子'}
+                    {loadingMore ? t('加载中…') : t('加载更多帖子')}
                   </ThemedText>
                 </Pressable>
               )}

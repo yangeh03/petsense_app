@@ -1,12 +1,14 @@
 import { leafletCss, leafletJs } from '@/generated/leaflet-assets';
+import { t } from '@/i18n';
 
 /** Local Leaflet + remote WGS84 OSM tiles. No location permission or phone GPS. */
 export function gpsMapDocument(tint: string, background: string, tileUrl: string) {
   const config = JSON.stringify({ tint, background, tileUrl }).replace(/</g, '\\u003c');
+  const ariaLabel = t('项圈 GPS 地图');
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'">
 <style>${leafletCss}</style><style>html,body,#map{height:100%;width:100%;margin:0}#map{background:${background}}.leaflet-control-attribution{font-size:10px}</style></head>
-<body><div id="map" aria-label="项圈 GPS 地图"></div><script>${leafletJs}</script><script>
+<body><div id="map" aria-label="${ariaLabel}"></div><script>${leafletJs}</script><script>
 (function(){
   const config=${config};
   function notify(type){

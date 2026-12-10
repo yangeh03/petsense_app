@@ -10,6 +10,7 @@ import type { DogMapFocus } from '@/components/dog-map/dog-map-surface.types';
 import { MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
 import { DOG_MAP } from '@/data/dog-map';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 /**
  * 遛狗地图：本地打包的南沙路段评分快照，独立于项圈与实时遥测；
@@ -18,6 +19,7 @@ import { useTheme } from '@/hooks/use-theme';
 export default function DogMapScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const [view, setView] = useState<'map' | 'list'>('map');
   const [selected, setSelected] = useState<number | null>(null);
   const [focus, setFocus] = useState<DogMapFocus | null>(null);
@@ -38,9 +40,9 @@ export default function DogMapScreen() {
         <View style={[styles.container, { paddingBottom: insets.bottom + Spacing.six }]}>
           <View style={styles.headRow}>
             <View style={styles.headText}>
-              <ThemedText style={styles.sectionTitle}>广州南沙</ThemedText>
+              <ThemedText style={styles.sectionTitle}>{t('广州南沙')}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                已有路段评分 · 离线快照 {DOG_MAP.capturedAt}
+                {t('已有路段评分 · 离线快照 {date}', { date: DOG_MAP.capturedAt })}
               </ThemedText>
             </View>
             <Pressable
@@ -50,7 +52,7 @@ export default function DogMapScreen() {
               style={[styles.toggle, { backgroundColor: theme.backgroundSelected }]}
             >
               <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                {view === 'map' ? '列表' : '地图'}
+                {view === 'map' ? t('列表') : t('地图')}
               </ThemedText>
             </Pressable>
           </View>
@@ -65,9 +67,10 @@ export default function DogMapScreen() {
           {view === 'map' && <DogMapDetail point={selectedPoint} />}
           <View style={[styles.footer, { borderTopColor: theme.backgroundSelected }]}>
             <ThemedText type="small" themeColor="textSecondary">
-              评分来源 · {DOG_MAP.source.name}（{DOG_MAP.capturedAt}{' '}
-              抓取，原始采集时间未知）。坐标已从 GCJ-02 转换为 WGS-84
-              近似值；评分与等级保留源数据，不实时更新。底图 © OpenStreetMap contributors。
+              {t(
+                '评分来源 · {source}（{date} 抓取，原始采集时间未知）。坐标已从 GCJ-02 转换为 WGS-84近似值；评分与等级保留源数据，不实时更新。底图 © OpenStreetMap contributors。',
+                { source: DOG_MAP.source.name, date: DOG_MAP.capturedAt },
+              )}
             </ThemedText>
           </View>
         </View>
@@ -87,12 +90,12 @@ export default function DogMapScreen() {
           >
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="关闭详情"
+              accessibilityLabel={t('关闭详情')}
               onPress={() => setSelected(null)}
               style={styles.sheetClose}
             >
               <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                关闭
+                {t('关闭')}
               </ThemedText>
             </Pressable>
             <DogMapDetail point={selectedPoint} />

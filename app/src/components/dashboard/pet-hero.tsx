@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Fonts, Shadows } from '@/constants/theme';
 import { demoPetImage } from '@/data/demo-pet-media';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { absoluteUrl } from '@/services/api';
 import {
   inferPetAction,
@@ -19,9 +20,10 @@ import type { TelemetryFrame } from '@/types/telemetry';
 
 export function DemoPetHero({ frame }: { frame: TelemetryFrame | null }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const action = inferPetAction(frame) ?? 'stand';
   const barking = frame?.edge?.sound?.label === 'bark';
-  const label = barking ? `${PET_ACTIONS[action]} · 吠叫` : PET_ACTIONS[action];
+  const label = barking ? `${t(PET_ACTIONS[action])} · ${t('吠叫')}` : t(PET_ACTIONS[action]);
   return (
     <View style={styles.hero}>
       <View
@@ -45,7 +47,7 @@ export function DemoPetHero({ frame }: { frame: TelemetryFrame | null }) {
             style={[styles.barkBubble, { backgroundColor: theme.tintBackground }]}
           >
             <ThemedText type="smallBold" themeColor="tintForeground">
-              汪！
+              {t('汪！')}
             </ThemedText>
           </View>
         )}
@@ -84,6 +86,7 @@ export function PetHero({
   onEdit: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [previewAction, setPreviewAction] = useState<PetActionKey | null>(null);
   const [interactionAction, setInteractionAction] = useState<PetActionKey | null>(null);
   const [interacted, setInteracted] = useState(false);
@@ -126,12 +129,20 @@ export function PetHero({
     media.label ??
     (current
       ? frame?.edge?.action?.label === 'warming_up'
-        ? '识别准备中'
-        : '暂未识别动作'
+        ? t('识别准备中@action')
+        : t('暂未识别动作')
       : statusLabel);
-  const displayLabel = `${media.isPreview ? '动作预览 · ' : ''}${actionLabel}${
-    media.animationState === 'barking' ? ' · 吠叫' : ''
-  }`;
+  const displayLabel = [
+    media.isPreview ? t('动作预览 · ') : '',
+    actionLabel,
+    media.animationState === 'barking' ? t(' · 吠叫') : '',
+  ].join('');
+  const mediaText = animation ? t('{label}动画', { label: displayLabel }) : t('头像');
+  const hint = canPreview
+    ? t('，轻点切换预设动作，长按编辑宠物档案')
+    : media.interactionAvailable
+      ? t('，轻点播放互动动画，长按编辑宠物档案')
+      : t('，长按编辑宠物档案');
   const playInteraction = () => {
     if (media.actionKey === null || interactionAction === media.actionKey) return;
     setInteracted(true);
@@ -159,13 +170,11 @@ export function PetHero({
     <View style={styles.hero}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${pet.name}的${animation ? `${displayLabel}动画` : '头像'}${
-          canPreview
-            ? '，轻点切换预设动作，长按编辑宠物档案'
-            : media.interactionAvailable
-              ? '，轻点播放互动动画，长按编辑宠物档案'
-              : '，长按编辑宠物档案'
-        }`}
+        accessibilityLabel={t('{name}的{media}{hint}', {
+          name: pet.name,
+          media: mediaText,
+          hint,
+        })}
         onLongPress={onEdit}
         onPress={() => {
           if (canPreview) {
@@ -230,18 +239,18 @@ export function PetHero({
       <View style={styles.caption}>
         {current && media.interactionAvailable && !interacted && (
           <ThemedText type="small" themeColor="textSecondary">
-            轻点它，跟它互动
+            {t('轻点它，跟它互动')}
           </ThemedText>
         )}
         {failed.length > 0 && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="重试宠物形象"
+            accessibilityLabel={t('重试宠物形象')}
             hitSlop={8}
             onPress={() => setFailures({ petId: pet.id, refreshVersion, urls: [] })}
           >
             <ThemedText type="small" style={{ color: theme.tintForeground }}>
-              重试形象
+              {t('重试形象')}
             </ThemedText>
           </Pressable>
         )}

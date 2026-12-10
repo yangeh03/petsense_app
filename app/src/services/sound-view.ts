@@ -1,13 +1,20 @@
+import { t } from '@/i18n';
 import type { SoundEvent } from '@/types/observations';
 import type { TelemetryFrame } from '@/types/telemetry';
 
+/** 声音枚举 → 中文原文（中文原文是翻译 key，读取时用 t() 取译文）。 */
 const VOCAL_NAMES: Record<string, string> = {
   bark: '吠叫',
   howl: '嚎叫',
   whine: '疑似呜咽',
 };
 
-/** A stable visible status; stale/absent readings never imply silence. */
+/**
+ * A stable visible status; stale/absent readings never imply silence.
+ *
+ * 返回值是稳定的中文状态码：界面按 t(label) 取译文，
+ * 并用 '正在吠叫' 恒等比较判断是否正在吠叫（pet-status-strip.tsx）。
+ */
 export function soundStatus(frame: TelemetryFrame | null, fresh: boolean, bound: boolean) {
   if (!bound) return { label: '声音未连接', available: false };
   if (!fresh) return { label: '声音未更新', available: false };
@@ -57,11 +64,12 @@ export function groupSoundEvents(events: SoundEvent[]) {
       });
     }
   }
+  // 顿号是中文的列举分隔符，英文里用逗号 + 空格
   return groups.reverse().map((group) => ({
     ...group,
     label: ['bark', 'howl', 'whine']
       .filter((label) => group.labels.includes(label))
-      .map((label) => VOCAL_NAMES[label])
-      .join('、'),
+      .map((label) => t(VOCAL_NAMES[label]))
+      .join(t('、')),
   }));
 }

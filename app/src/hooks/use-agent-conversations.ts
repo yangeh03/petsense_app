@@ -6,6 +6,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from '@/i18n';
 import {
   createAgentConversation,
   deleteAgentConversation,
@@ -27,6 +28,7 @@ export async function fetchConversationList(petId: number, ownerId: number) {
 }
 
 export function useAgentConversations(user: { id: number } | null, petId: number | null) {
+  const { t } = useTranslation();
   const ownerId = user?.id ?? null;
   const list = useAgentChatStore((state) => state.list);
   const listFor = useAgentChatStore((state) => state.listFor);
@@ -57,11 +59,11 @@ export function useAgentConversations(user: { id: number } | null, petId: number
       setHasMore(data.hasMore);
       setError('');
     } catch {
-      if (valid()) setError('暂时没能取回会话列表，点这里重试');
+      if (valid()) setError(t('暂时没能取回会话列表，点这里重试'));
     } finally {
       if (valid()) setLoading(false);
     }
-  }, [petId, ownerId, guard]);
+  }, [petId, ownerId, guard, t]);
 
   useEffect(() => {
     void Promise.resolve().then(refresh); // 不在 effect 里同步触发状态更新
@@ -97,17 +99,17 @@ export function useAgentConversations(user: { id: number } | null, petId: number
       useAgentChatStore.getState().upsertConversations(data.conversation);
       return data.conversation;
     } catch {
-      if (valid()) setError('没能新建会话，请稍后再试');
+      if (valid()) setError(t('没能新建会话，请稍后再试'));
       return null;
     } finally {
       if (valid()) setBusy(false);
     }
-  }, [petId, ownerId, guard]);
+  }, [petId, ownerId, guard, t]);
 
   /** 改名：失败时返回可直接展示的原因，成功返回空 */
   const rename = useCallback(
     async (conversationId: number, title: string): Promise<string | null> => {
-      if (ownerId === null) return '还没登录';
+      if (ownerId === null) return t('还没登录');
       const valid = guard();
       setBusy(true);
       try {
@@ -118,18 +120,18 @@ export function useAgentConversations(user: { id: number } | null, petId: number
       } catch (error) {
         if (!valid()) return null;
         if (error instanceof ApiError && error.message) return error.message;
-        return '没能保存新的名字，请稍后再试';
+        return t('没能保存新的名字，请稍后再试');
       } finally {
         if (valid()) setBusy(false);
       }
     },
-    [ownerId, guard],
+    [ownerId, guard, t],
   );
 
   /** 删除：被服务端拒绝（进行中的委托或未结束的提醒）时带回原因 */
   const remove = useCallback(
     async (conversationId: number): Promise<RemoveConversationResult> => {
-      if (ownerId === null) return { ok: false, message: '还没登录', busy: false };
+      if (ownerId === null) return { ok: false, message: t('还没登录'), busy: false };
       const valid = guard();
       setBusy(true);
       try {
@@ -147,14 +149,14 @@ export function useAgentConversations(user: { id: number } | null, petId: number
           ok: false,
           message:
             (typeof payload?.message === 'string' && payload.message) ||
-            (rejected ? '这个会话现在还不能删除' : '没能删除，请稍后再试'),
+            (rejected ? t('这个会话现在还不能删除') : t('没能删除，请稍后再试')),
           busy: rejected && Number(payload?.activeTasks ?? 0) > 0,
         };
       } finally {
         if (valid()) setBusy(false);
       }
     },
-    [ownerId, guard],
+    [ownerId, guard, t],
   );
 
   // 账号标签在渲染时推导：换了账号而 store 还没重置的这一帧，不展示上一个账号的列表

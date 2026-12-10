@@ -6,6 +6,7 @@
  * 目标由服务端解析（登录后同一逻辑）。
  */
 
+import { t } from '@/i18n';
 import { request } from '@/services/api';
 import { AGENT_GROUP_PROTOCOL, type AgentTurn } from '@/services/agent';
 
@@ -142,10 +143,21 @@ export function markAllInboxRead(throughId?: number) {
   );
 }
 
-/** 来源类型的中文标签（列表与预览共用） */
+/**
+ * 来源类型的中文标签（列表与预览共用）：中文原文是翻译 key，
+ * 用 getter 让读取方（列表、预览、通知中心）直接拿到当前语言的译文。
+ */
 export const INBOX_SOURCE_LABEL: Record<InboxSourceKind, string> = {
-  device_fact: '设备事实',
-  care: '照料助手',
-  reply: '到期回信',
-  learning: '学习完成',
+  get device_fact() {
+    return t('设备事实');
+  },
+  get care() {
+    return t('照料助手');
+  },
+  get reply() {
+    return t('到期回信');
+  },
+  get learning() {
+    return t('学习完成');
+  },
 };

@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
+import { useLanguageStore, useTranslation } from '@/i18n';
 import { INBOX_FALLBACK_ROUTE, resolveInboxDeepLink } from '@/services/inbox-deep-link';
 import {
   claimNavigation,
@@ -101,6 +102,7 @@ function useNotificationNavigation() {
 
 function RootNavigator() {
   useNotificationNavigation();
+  const { t } = useTranslation();
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
@@ -123,18 +125,18 @@ function RootNavigator() {
         name="records"
         options={{
           headerShown: true,
-          title: '记录',
+          title: t('记录'),
           headerBackButtonDisplayMode: 'minimal',
-          headerBackTitle: '返回',
+          headerBackTitle: t('返回'),
         }}
       />
       <Stack.Screen
         name="exercise-diary"
         options={{
           headerShown: true,
-          title: '运动日记',
+          title: t('运动日记'),
           headerBackButtonDisplayMode: 'minimal',
-          headerBackTitle: '返回',
+          headerBackTitle: t('返回'),
         }}
       />
       <Stack.Screen name="monitor" />
@@ -142,9 +144,9 @@ function RootNavigator() {
         name="agent-tasks"
         options={{
           headerShown: true,
-          title: '委托簿',
+          title: t('委托簿'),
           headerBackButtonDisplayMode: 'minimal',
-          headerBackTitle: '返回',
+          headerBackTitle: t('返回'),
         }}
       />
       <Stack.Screen name="pet" />
@@ -153,18 +155,18 @@ function RootNavigator() {
         name="uwb-setup"
         options={{
           headerShown: true,
-          title: '室内地图设置',
+          title: t('室内地图设置'),
           headerBackButtonDisplayMode: 'minimal',
-          headerBackTitle: '返回',
+          headerBackTitle: t('返回'),
         }}
       />
       <Stack.Screen
         name="dog-map"
         options={{
           headerShown: true,
-          title: '遛狗地图',
+          title: t('遛狗地图'),
           headerBackButtonDisplayMode: 'minimal',
-          headerBackTitle: '返回',
+          headerBackTitle: t('返回'),
         }}
       />
     </Stack>
@@ -173,6 +175,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  // 语言水合完成前不渲染导航：否则会先按默认英文画一屏，再跳到已保存的中文。
+  const hydrated = useLanguageStore((state) => state.hydrated);
+  useEffect(() => {
+    void useLanguageStore.getState().hydrate();
+  }, []);
+  if (!hydrated) return null;
   return (
     <KeyboardProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>

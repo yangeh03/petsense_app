@@ -11,34 +11,40 @@ import { SymbolView } from 'expo-symbols';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation, type TranslationParams } from '@/i18n';
 import { ApiError } from '@/services/api';
 import { decideAgentProposal, type AgentProposal, type AgentTurn } from '@/services/agent';
 import { useAgentChatStore } from '@/stores/agent-chat';
+
+type Translate = (key: string, params?: TranslationParams) => string;
 
 /** 409 响应体（§5）：带当前提案与其回合快照，App 按响应覆盖翻终态。 */
 type DecisionConflict = { proposal?: AgentProposal; turn?: AgentTurn | null };
 
 /** 生日按精度渲染（D1）：2023-09-10 / 约 2023 年 9 月 / 约 2023 年。 */
-function birthLabel(fields: AgentProposal['fields']): string | null {
+function birthLabel(fields: AgentProposal['fields'], t: Translate): string | null {
   if (!fields.birthDate) return null;
   const precision = fields.birthDatePrecision ?? 'day';
   const [year, month, day] = fields.birthDate.split('-');
-  if (precision === 'year') return `约 ${year} 年`;
-  if (precision === 'month') return `约 ${year} 年 ${Number(month)} 月`;
+  if (precision === 'year') return t('约 {year} 年', { year });
+  if (precision === 'month') return t('约 {year} 年 {month} 月', { year, month: Number(month) });
   return `${year}-${month}-${day}`;
 }
 
-function proposalRows(fields: AgentProposal['fields']): { label: string; value: string }[] {
+function proposalRows(
+  fields: AgentProposal['fields'],
+  t: Translate,
+): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [];
-  if (fields.name) rows.push({ label: '名字', value: fields.name });
-  if (fields.birthDate) rows.push({ label: '生日', value: birthLabel(fields) ?? '' });
+  if (fields.name) rows.push({ label: t('名字'), value: fields.name });
+  if (fields.birthDate) rows.push({ label: t('生日'), value: birthLabel(fields, t) ?? '' });
   if (fields.breed != null && 'breed' in fields)
-    rows.push({ label: '品种', value: fields.breed || '未填写' });
+    rows.push({ label: t('品种'), value: fields.breed || t('未填写') });
   if (fields.weightKg != null) {
     const date = fields.weightMeasuredOn;
     const raw = fields.weightRawText ? `（${fields.weightRawText}）` : '';
     rows.push({
-      label: '体重',
+      label: t('体重'),
       value: `${fields.weightKg} kg${raw}${date ? ` · ${date}` : ''}`,
     });
   }
@@ -48,48 +54,61 @@ function proposalRows(fields: AgentProposal['fields']): { label: string; value: 
 /** W10 动作类候选（agent-w10-spec.md §2）：录音/日记/草稿各自的确认卡内容。 */
 type W10KindMeta = { title: string; confirm: string; notice?: string };
 
-const W10_KIND_META: Record<string, W10KindMeta> = {
-  record_audio: {
-    title: '远程录音确认',
-    confirm: '确认录音',
-    notice: '确认后才会向项圈发送录音指令；音频回传后在动作卡里播放。',
-  },
-  create_diary: {
-    title: '运动日记确认',
-    confirm: '确认生成',
-    notice: '将使用宠物档案照片并由 PetGIF 生成海报，海报链接生成后可被公开访问。',
-  },
-  social_draft: {
-    title: '社区草稿确认',
-    confirm: '保存草稿',
-    notice: '只保存为仅自己可见的草稿，不会发布；发布请在社区发布页手动完成。',
-  },
-};
+function w10Meta(kind: string, t: Translate): W10KindMeta | undefined {
+  if (kind === 'record_audio')
+    return {
+      title: t('远程录音确认'),
+      confirm: t('确认录音'),
+      notice: t('确认后才会向项圈发送录音指令；音频回传后在动作卡里播放。'),
+    };
+  if (kind === 'create_diary')
+    return {
+      title: t('运动日记确认'),
+      confirm: t('确认生成'),
+      notice: t('将使用宠物档案照片并由 PetGIF 生成海报，海报链接生成后可被公开访问。'),
+    };
+  if (kind === 'social_draft')
+    return {
+      title: t('社区草稿确认'),
+      confirm: t('保存草稿'),
+      notice: t('只保存为仅自己可见的草稿，不会发布；发布请在社区发布页手动完成。'),
+    };
+  return undefined;
+}
 
 function w10Rows(
   kind: string,
   fields: AgentProposal['fields'],
+  t: Translate,
 ): { label: string; value: string }[] {
   if (kind === 'record_audio') {
-    const rows = [{ label: '时长', value: `${fields.durationSec ?? '—'} 秒` }];
-    rows.push({ label: '项圈', value: fields.deviceName || fields.deviceId || '已绑定项圈' });
+    const rows = [
+      { label: t('时长'), value: t('{seconds} 秒', { seconds: fields.durationSec ?? '—' }) },
+    ];
+    rows.push({
+      label: t('项圈'),
+      value: fields.deviceName || fields.deviceId || t('已绑定项圈'),
+    });
     return rows;
   }
   if (kind === 'create_diary') {
     const minutes = Math.round((fields.walkingSeconds ?? 0) / 60);
-    const rows = [{ label: '日期', value: fields.date ?? '今天' }];
+    const rows = [{ label: t('日期'), value: fields.date ?? t('今天') }];
     rows.push({
-      label: '今日走动',
+      label: t('今日走动'),
       value:
         fields.steps != null
-          ? `约 ${minutes} 分钟 · 估算 ${fields.steps.toLocaleString()} 步`
-          : `约 ${minutes} 分钟`,
+          ? t('约 {minutes} 分钟 · 估算 {steps} 步', {
+              minutes,
+              steps: fields.steps.toLocaleString(),
+            })
+          : t('约 {minutes} 分钟', { minutes }),
     });
     return rows;
   }
   if (kind === 'social_draft') {
-    const rows = [{ label: '文案', value: fields.caption ?? '' }];
-    if (fields.location) rows.push({ label: '地点', value: fields.location });
+    const rows = [{ label: t('文案'), value: fields.caption ?? '' }];
+    if (fields.location) rows.push({ label: t('地点@draft'), value: fields.location });
     return rows;
   }
   return [];
@@ -103,6 +122,7 @@ export function ProposalCard({
   proposal: AgentProposal;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const applyTurn = useAgentChatStore((state) => state.applyTurn);
@@ -123,23 +143,23 @@ export function ProposalCard({
           return;
         }
       }
-      setError(exc instanceof Error && exc.message ? exc.message : '操作失败，请稍后再试');
+      setError(exc instanceof Error && exc.message ? exc.message : t('操作失败，请稍后再试'));
     } finally {
       setBusy(false);
     }
   };
 
-  const w10 = W10_KIND_META[proposal.kind];
-  const rows = w10 ? w10Rows(proposal.kind, proposal.fields) : proposalRows(proposal.fields);
+  const w10 = w10Meta(proposal.kind, t);
+  const rows = w10 ? w10Rows(proposal.kind, proposal.fields, t) : proposalRows(proposal.fields, t);
   const statusText =
     proposal.status === 'confirmed'
       ? w10
-        ? '已确认执行'
-        : '已写入档案'
+        ? t('已确认执行')
+        : t('已写入档案')
       : proposal.status === 'rejected'
-        ? '已取消'
+        ? t('已取消')
         : proposal.status === 'superseded'
-          ? '已有新候选'
+          ? t('已有新候选')
           : null;
 
   return (
@@ -156,8 +176,8 @@ export function ProposalCard({
           size={16}
         />
         <ThemedText type="smallBold" style={styles.headText}>
-          {(w10 ? w10.title : '档案修改建议') +
-            (proposal.version > 1 ? `（第 ${proposal.version} 版）` : '')}
+          {(w10 ? w10.title : t('档案修改建议')) +
+            (proposal.version > 1 ? t('（第 {version} 版）', { version: proposal.version }) : '')}
         </ThemedText>
         {statusText ? (
           <ThemedText
@@ -184,7 +204,7 @@ export function ProposalCard({
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="确认保存档案修改"
+            accessibilityLabel={t('确认保存档案修改')}
             disabled={busy}
             onPress={() => void decide('confirm')}
             style={[styles.primary, { backgroundColor: theme.tint, opacity: busy ? 0.6 : 1 }]}
@@ -193,31 +213,32 @@ export function ProposalCard({
               <ActivityIndicator size="small" color={theme.onTint} />
             ) : (
               <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                确认保存
+                {t('确认保存')}
               </ThemedText>
             )}
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="拒绝这次档案修改"
+            accessibilityLabel={t('拒绝这次档案修改')}
             disabled={busy}
             onPress={() => void decide('reject')}
             style={[styles.secondary, { borderColor: theme.backgroundSelected }]}
           >
             <ThemedText type="smallBold" themeColor="textSecondary">
-              不要
+              {t('不要')}
             </ThemedText>
           </Pressable>
         </View>
       ) : null}
       {!!error && (
         <ThemedText type="small" style={{ color: theme.danger }}>
-          {error}。候选还在，可以再试。
+          {error}
+          {t('。候选还在，可以再试。')}
         </ThemedText>
       )}
       {proposal.status === 'pending' ? (
         <ThemedText type="small" themeColor="textSecondary">
-          想改？直接回复消息说明，它会重新给你一版。
+          {t('想改？直接回复消息说明，它会重新给你一版。')}
         </ThemedText>
       ) : null}
     </View>

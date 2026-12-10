@@ -10,6 +10,7 @@ import { PositionMarker } from '@/components/location/position-marker';
 import { RegionReadout } from '@/components/location/region-readout';
 import type { MapPet } from '@/services/map-pet';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { type MapImageLoad, updateMapImageLoad } from '@/services/map-image';
 import { backgroundImageRect, clampMapPan, mapBounds } from '@/services/map-viewport';
 import type { UwbMap, UwbPosition } from '@/types/uwb';
@@ -38,6 +39,7 @@ export function MapViewport({
   backgroundAsset?: number;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [width, setWidth] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -60,10 +62,12 @@ export function MapViewport({
   useEffect(() => {
     if (imageReady || imageError) return;
     const timeout = setTimeout(() => {
-      setImageLoad((old) => updateMapImageLoad(old, source, 'error', '底图加载超时，请重新加载'));
+      setImageLoad((old) =>
+        updateMapImageLoad(old, source, 'error', t('底图加载超时，请重新加载')),
+      );
     }, 12000);
     return () => clearTimeout(timeout);
-  }, [source, imageReady, imageError]);
+  }, [source, imageReady, imageError, t]);
   const dragStart = useRef({ x: 0, y: 0, pageX: 0, pageY: 0 });
   const bounds = useMemo(() => mapBounds(map), [map]);
   // Stage follows the map aspect ratio so 1.0x fills the view without letterbox bands.
@@ -119,7 +123,7 @@ export function MapViewport({
   return (
     <View style={styles.wrapper}>
       <View
-        accessibilityLabel="室内定位地图，放大后可拖动查看"
+        accessibilityLabel={t('室内定位地图，放大后可拖动查看')}
         style={[styles.stage, { height: stageHeight, backgroundColor: theme.backgroundSelected }]}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         {...responder.panHandlers}
@@ -134,7 +138,7 @@ export function MapViewport({
           {rasterRect && (
             <Image
               key={source}
-              accessibilityLabel="重建空间俯视底图"
+              accessibilityLabel={t('重建空间俯视底图')}
               source={backgroundAsset ?? { uri: source, width: bg.width, height: bg.height }}
               style={[styles.raster, rasterRect]}
               contentFit="fill"
@@ -150,7 +154,7 @@ export function MapViewport({
                         old,
                         source,
                         'error',
-                        '底图解码尺寸与原图不一致，请重新加载',
+                        t('底图解码尺寸与原图不一致，请重新加载'),
                       ),
                 );
               }}
@@ -161,7 +165,7 @@ export function MapViewport({
               onError={() => {
                 if (currentSource.current !== source) return;
                 setImageLoad((old) =>
-                  updateMapImageLoad(old, source, 'error', '底图无法解码，请重新加载'),
+                  updateMapImageLoad(old, source, 'error', t('底图无法解码，请重新加载')),
                 );
               }}
             />
@@ -241,22 +245,30 @@ export function MapViewport({
           >
             {!imageError && <ActivityIndicator color={theme.tint} />}
             <ThemedText type="small" themeColor="textSecondary">
-              {imageError || '正在加载底图…'}
+              {imageError || t('正在加载底图…')}
             </ThemedText>
           </View>
         )}
       </View>
       <View style={styles.toolbar}>
         <ThemedText type="small" themeColor="textSecondary">
-          放大后拖动查看 · {zoom.toFixed(1)}×
+          {t('放大后拖动查看 · {zoom}×', { zoom: zoom.toFixed(1) })}
         </ThemedText>
         <View style={styles.buttons}>
           {[
-            { text: '−', label: '缩小地图', action: () => setZoom((z) => Math.max(1, z - 0.5)) },
-            { text: '＋', label: '放大地图', action: () => setZoom((z) => Math.min(4, z + 0.5)) },
             {
-              text: '回正',
-              label: '显示完整地图',
+              text: '−',
+              label: t('缩小地图'),
+              action: () => setZoom((z) => Math.max(1, z - 0.5)),
+            },
+            {
+              text: '＋',
+              label: t('放大地图'),
+              action: () => setZoom((z) => Math.min(4, z + 0.5)),
+            },
+            {
+              text: t('回正'),
+              label: t('显示完整地图'),
               action: () => {
                 setZoom(1);
                 setPan({ x: 0, y: 0 });
@@ -277,7 +289,7 @@ export function MapViewport({
       </View>
       {!preview && pet && (
         <ThemedText type="smallBold" accessibilityLiveRegion="polite">
-          {pet.name} · {pet.label}
+          {t(pet.name)} · {t(pet.label)}
         </ThemedText>
       )}
       {!preview && <RegionReadout position={position} map={map} fresh={fresh} />}
@@ -288,54 +300,67 @@ export function MapViewport({
           onPress={() => setShowRegions((v) => !v)}
         >
           <ThemedText type="small" themeColor="textSecondary">
-            {showRegions ? '隐藏区域边界' : '查看区域边界'}
+            {showRegions ? t('隐藏区域边界') : t('查看区域边界')}
           </ThemedText>
         </Pressable>
       )}
       {imageError ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="重新加载底图" onPress={onRetry}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('重新加载底图')}
+          onPress={onRetry}
+        >
           <ThemedText type="smallBold" themeColor="tintForeground">
-            重新加载底图
+            {t('重新加载底图')}
           </ThemedText>
         </Pressable>
       ) : imageReady ? (
         <ThemedText type="small" themeColor="textSecondary">
           {preview
-            ? '绕边轨迹配准预览 · 尚未启用为实时地图'
+            ? t('绕边轨迹配准预览 · 尚未启用为实时地图')
             : !position?.position
-              ? '已加载标定地图，等待项圈提供位置'
+              ? t('已加载标定地图，等待项圈提供位置')
               : !fresh
-                ? '定位已超时，灰色点为最后位置'
+                ? t('定位已超时，灰色点为最后位置')
                 : position.status === 'low_quality'
-                  ? '当前测距质量偏低，请参考实际环境'
+                  ? t('当前测距质量偏低，请参考实际环境')
                   : position.boundary?.constrained
-                    ? '定位点已限制在场地边界内，请留意测距漂移'
-                    : '正在显示项圈的真实位置'}
+                    ? t('定位点已限制在场地边界内，请留意测距漂移')
+                    : t('正在显示项圈的真实位置')}
         </ThemedText>
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="查看底图信息"
+        accessibilityLabel={t('查看底图信息')}
         accessibilityState={{ expanded: showImageInfo }}
         onPress={() => setShowImageInfo((value) => !value)}
       >
         <ThemedText type="small" themeColor="textSecondary">
-          底图信息
+          {t('底图信息')}
         </ThemedText>
       </Pressable>
       {showImageInfo && (
         <View style={styles.toolbar}>
           <ThemedText type="small" themeColor="textSecondary" selectable>
-            {`原图：${bg.width} × ${bg.height} 像素\n地图：${map.mapId} / ${map.version}\nPNG 校验：通过${bg.byteLength ? ` · ${bg.byteLength} 字节` : ''}\n校验码：${bg.crc32 ?? '未提供'}\n解码与显示：${imageError ? '失败' : imageReady ? '成功' : '等待中'}`}
+            {[
+              t('原图：{width} × {height} 像素', { width: bg.width, height: bg.height }),
+              t('地图：{mapId} / {version}', { mapId: map.mapId, version: map.version }),
+              t('PNG 校验：通过') +
+                (bg.byteLength ? t(' · {bytes} 字节', { bytes: bg.byteLength }) : ''),
+              t('校验码：{crc32}', { crc32: bg.crc32 ?? t('未提供') }),
+              t('解码与显示：{status}', {
+                status: imageError ? t('失败') : imageReady ? t('成功') : t('等待中'),
+              }),
+            ].join('\n')}
           </ThemedText>
           {!imageError && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="重新加载底图"
+              accessibilityLabel={t('重新加载底图')}
               onPress={onRetry}
             >
               <ThemedText type="smallBold" themeColor="tintForeground">
-                重新加载底图
+                {t('重新加载底图')}
               </ThemedText>
             </Pressable>
           )}

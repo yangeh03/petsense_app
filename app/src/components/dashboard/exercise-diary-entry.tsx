@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import {
   createExerciseDiary,
   listExerciseDiaries,
@@ -14,6 +15,7 @@ import {
 export function ExerciseDiaryEntry({ petId, hasPhoto }: { petId: number; hasPhoto: boolean }) {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const [latest, setLatest] = useState<ExerciseDiary>();
   const [hasHistory, setHasHistory] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,7 +50,7 @@ export function ExerciseDiaryEntry({ petId, hasPhoto }: { petId: number; hasPhot
       setLatest(job);
       router.push({ pathname: '/exercise-diary', params: { petId, jobId: job.jobId } });
     } catch (error) {
-      setError(error instanceof Error ? error.message : '暂时无法提交，请再试一次');
+      setError(error instanceof Error ? error.message : t('暂时无法提交，请再试一次'));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -57,14 +59,14 @@ export function ExerciseDiaryEntry({ petId, hasPhoto }: { petId: number; hasPhot
 
   const label =
     latest?.status === 'completed'
-      ? '查看今日运动日记'
+      ? t('查看今日运动日记')
       : latest?.status === 'failed'
-        ? '查看日记生成结果'
+        ? t('查看日记生成结果')
         : latest
-          ? '查看日记进度'
+          ? t('查看日记进度')
           : hasPhoto
-            ? '生成今日 AI 运动日记'
-            : '添加宠物照片后生成日记';
+            ? t('生成今日 AI 运动日记')
+            : t('添加宠物照片后生成日记');
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
       <Pressable
@@ -74,11 +76,11 @@ export function ExerciseDiaryEntry({ petId, hasPhoto }: { petId: number; hasPhot
         onPress={() => void open()}
         style={[styles.button, { backgroundColor: theme.tintBackground }]}
       >
-        <ThemedText type="smallBold">{busy ? '正在提交…' : label}</ThemedText>
+        <ThemedText type="smallBold">{busy ? t('正在提交…') : label}</ThemedText>
       </Pressable>
       {!latest && hasPhoto && (
         <ThemedText type="small" themeColor="textSecondary">
-          照片和运动数据将发送给 PetGIF 生成海报，素材链接可公开访问。
+          {t('照片和运动数据将发送给 PetGIF 生成海报，素材链接可公开访问。')}
         </ThemedText>
       )}
       {hasHistory && !latest && (
@@ -86,7 +88,7 @@ export function ExerciseDiaryEntry({ petId, hasPhoto }: { petId: number; hasPhot
           accessibilityRole="button"
           onPress={() => router.push({ pathname: '/exercise-diary', params: { petId } })}
         >
-          <ThemedText type="small">查看以往日记</ThemedText>
+          <ThemedText type="small">{t('查看以往日记')}</ThemedText>
         </Pressable>
       )}
       {error ? (

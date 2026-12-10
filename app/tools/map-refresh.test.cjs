@@ -11,7 +11,8 @@ class ApiError extends Error {
     this.status = status;
   }
 }
-const modules = { '@/services/api': { ApiError } };
+const { i18nStub } = require('./helpers/i18n-stub.cjs');
+const modules = { '@/services/api': { ApiError }, '@/i18n': i18nStub };
 function load(name, file) {
   const exports = {};
   const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, file), 'utf8'), {

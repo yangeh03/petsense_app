@@ -22,6 +22,7 @@ import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { usePetChanges } from '@/hooks/use-pet-changes';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { fetchPets } from '@/services/api';
 import { publishPost, stagePost } from '@/services/social-publish';
 import {
@@ -43,6 +44,7 @@ export default function CreateScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const params = useLocalSearchParams<{ diaryJobId?: string }>();
   const diaryJobId =
@@ -57,14 +59,14 @@ export default function CreateScreen() {
     >
       {/* 头部：关闭 + 明确的发布任务。宠物资料从“我的”进入。 */}
       <View style={[styles.header, { paddingTop: insets.top + Spacing.two }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="关闭">
+        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel={t('关闭')}>
           <SymbolView
             name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
             size={26}
             tintColor={theme.textSecondary}
           />
         </Pressable>
-        <ThemedText type="smallBold">发布动态</ThemedText>
+        <ThemedText type="smallBold">{t('发布动态')}</ThemedText>
         <View style={{ width: 26 }} />
       </View>
 
@@ -73,14 +75,14 @@ export default function CreateScreen() {
           <View style={styles.loginGuide}>
             <ThemedText style={{ fontSize: 40 }}>🔐</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              登录后可以发布动态并与其他宠物家长互动
+              {t('登录后可以发布动态并与其他宠物家长互动')}
             </ThemedText>
             <Pressable
               onPress={() => router.push('/login')}
               style={[styles.primaryButton, { backgroundColor: theme.tint }]}
             >
               <ThemedText type="smallBold" themeColor="onTint">
-                去登录
+                {t('去登录')}
               </ThemedText>
             </Pressable>
           </View>
@@ -95,6 +97,7 @@ export default function CreateScreen() {
 function PostForm({ diaryJobId }: { diaryJobId?: string }) {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const [images, setImages] = useState<{ uri: string; name: string; type: string }[]>([]);
   const [caption, setCaption] = useState('');
   const [location, setLocation] = useState('');
@@ -173,10 +176,10 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
           const available = saved.images.filter((item) => new File(item.uri).exists);
           setImages(available);
           if (available.length !== saved.images.length)
-            setError('部分草稿照片已丢失，请重新选择。');
+            setError(t('部分草稿照片已丢失，请重新选择。'));
         }
       })
-      .catch(() => setError('草稿读取失败，请稍后重试。'))
+      .catch(() => setError(t('草稿读取失败，请稍后重试。')))
       .finally(() => {
         if (active) setDraftReady(true);
       });
@@ -184,7 +187,7 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
       active = false;
       if (webPoster) URL.revokeObjectURL(webPoster);
     };
-  }, [diaryJobId, draftKey, user?.id]);
+  }, [diaryJobId, draftKey, user?.id, t]);
 
   useEffect(() => {
     if (!draftReady) return;
@@ -198,8 +201,8 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
         mutationId,
         images: Platform.OS === 'web' ? [] : images,
       }),
-    ).catch(() => setError('草稿保存失败，请检查设备存储空间。'));
-  }, [draftKey, draftReady, caption, location, petId, audience, mutationId, images]);
+    ).catch(() => setError(t('草稿保存失败，请检查设备存储空间。')));
+  }, [draftKey, draftReady, caption, location, petId, audience, mutationId, images, t]);
   const sequence = useRef(0);
   const loadPets = useCallback(async () => {
     const current = ++sequence.current;
@@ -263,7 +266,7 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
       if (camera) {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
-          setError('需要相机权限才能拍照');
+          setError(t('需要相机权限才能拍照'));
           return;
         }
       }
@@ -297,14 +300,14 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
         setError(null);
       }
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '选择照片失败');
+      setError(exc instanceof Error ? exc.message : t('选择照片失败'));
     }
   };
 
   const submit = () => {
     if (sending) return;
     if (!images.length && !caption.trim()) {
-      setError('请先写点内容或选择照片');
+      setError(t('请先写点内容或选择照片'));
       return;
     }
     if (!user) return;
@@ -354,7 +357,9 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
             tintColor={theme.textSecondary}
           />
           <ThemedText type="small" themeColor="textSecondary">
-            {images.length ? `已选择 ${images.length}/10 张照片` : '可选择照片，也可只发文字'}
+            {images.length
+              ? t('已选择 {count}/10 张照片', { count: images.length })
+              : t('可选择照片，也可只发文字')}
           </ThemedText>
         </View>
       </View>
@@ -363,13 +368,13 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
           onPress={() => void pickImages(false)}
           style={[styles.mediaButton, { backgroundColor: theme.backgroundSelected }]}
         >
-          <ThemedText type="smallBold">从相册选择</ThemedText>
+          <ThemedText type="smallBold">{t('从相册选择')}</ThemedText>
         </Pressable>
         <Pressable
           onPress={() => void pickImages(true)}
           style={[styles.mediaButton, { backgroundColor: theme.backgroundSelected }]}
         >
-          <ThemedText type="smallBold">拍照</ThemedText>
+          <ThemedText type="smallBold">{t('拍照')}</ThemedText>
         </Pressable>
       </View>
       {!!images.length && (
@@ -386,7 +391,7 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
                 }}
               >
                 <ThemedText type="small" style={{ color: theme.danger }}>
-                  移除
+                  {t('移除')}
                 </ThemedText>
               </Pressable>
             </View>
@@ -434,28 +439,28 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
               size={14}
             />
             <ThemedText type="smallBold" style={styles.agentDraftTitle}>
-              来自助手的草稿（仅自己可见）
+              {t('来自助手的草稿（仅自己可见）')}
             </ThemedText>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="移除助手草稿"
+              accessibilityLabel={t('移除助手草稿')}
               onPress={() => void removeAgentDraft()}
               hitSlop={6}
             >
               <ThemedText type="small" themeColor="textSecondary">
-                移除
+                {t('移除')}
               </ThemedText>
             </Pressable>
           </View>
           <ThemedText type="small">{agentDraft.caption}</ThemedText>
           {agentDraft.location ? (
             <ThemedText type="small" themeColor="textSecondary">
-              地点：{agentDraft.location}
+              {t('地点：{location}', { location: agentDraft.location })}
             </ThemedText>
           ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="把助手草稿填入正文"
+            accessibilityLabel={t('把助手草稿填入正文')}
             onPress={() => {
               setCaption(agentDraft.caption);
               if (agentDraft.location) setLocation(agentDraft.location);
@@ -464,7 +469,7 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
             style={[styles.agentDraftApply, { backgroundColor: theme.tint }]}
           >
             <ThemedText type="smallBold" themeColor="onTint">
-              填入到正文
+              {t('填入到正文')}
             </ThemedText>
           </Pressable>
         </View>
@@ -476,7 +481,7 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
           setCaption(value);
           setMutationId('');
         }}
-        placeholder="记录和它的这一刻…"
+        placeholder={t('记录和它的这一刻…')}
         placeholderTextColor={theme.textSecondary}
         multiline
         maxLength={500}
@@ -492,7 +497,7 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
           setLocation(value);
           setMutationId('');
         }}
-        placeholder="地点名称（选填，不会使用你的实时位置）"
+        placeholder={t('地点名称（选填，不会使用你的实时位置）')}
         placeholderTextColor={theme.textSecondary}
         maxLength={80}
         style={[styles.locationInput, { color: theme.text, borderColor: theme.backgroundSelected }]}
@@ -512,15 +517,15 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
             ]}
           >
             <ThemedText type="smallBold" themeColor={audience === item ? 'onTint' : undefined}>
-              {item === 'public' ? '公开' : '仅粉丝可见'}
+              {item === 'public' ? t('公开') : t('仅粉丝可见')}
             </ThemedText>
           </Pressable>
         ))}
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         {Platform.OS === 'web'
-          ? '草稿会保存文字和可见范围；网页刷新后照片需重新选择。'
-          : '草稿会保存文字、照片和可见范围，可稍后继续编辑。'}
+          ? t('草稿会保存文字和可见范围；网页刷新后照片需重新选择。')
+          : t('草稿会保存文字、照片和可见范围，可稍后继续编辑。')}
       </ThemedText>
 
       {error ? (
@@ -542,7 +547,7 @@ function PostForm({ diaryJobId }: { diaryJobId?: string }) {
           <ActivityIndicator color={theme.onTint} />
         ) : (
           <ThemedText type="smallBold" themeColor="onTint">
-            分享
+            {t('分享')}
           </ThemedText>
         )}
       </Pressable>

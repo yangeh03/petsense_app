@@ -7,6 +7,7 @@ import { NotificationCenter } from '@/components/alerts/notification-center';
 import { useTheme } from '@/hooks/use-theme';
 import { useAgentInbox } from '@/hooks/use-agent-inbox';
 import { useAlerts } from '@/hooks/use-alerts';
+import { useTranslation } from '@/i18n';
 
 /**
  * 顶部通知铃铛：未处理通知数角标，点开通知中心抽屉。
@@ -17,6 +18,7 @@ import { useAlerts } from '@/hooks/use-alerts';
 export function NotificationBell() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const { activeAlerts, acknowledge } = useAlerts();
   const { items, unreadCount, capability } = useAgentInbox();
   const [open, setOpen] = useState(false);
@@ -30,7 +32,7 @@ export function NotificationBell() {
         onPress={() => setOpen(true)}
         hitSlop={10}
         accessibilityRole="button"
-        accessibilityLabel="通知中心"
+        accessibilityLabel={t('通知中心')}
       >
         <SymbolView
           name={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }}

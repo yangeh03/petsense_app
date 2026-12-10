@@ -3,9 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { dogMapPointName } from '@/data/dog-map';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 import type { DogMapPoint } from '@/types/dog-map';
 
+/** 指标名保留中文 key，渲染时再翻译（模块顶层不能调用 t()）。 */
 const METRICS: {
   key: 'gviPercent' | 'sidewalkPercent' | 'trafficPercent' | 'pedestrianPercent';
   label: string;
@@ -19,6 +21,7 @@ const METRICS: {
 /** 选中路段的详情卡：源评分与等级原样展示，不做重算。 */
 export function DogMapDetail({ point }: { point: DogMapPoint | null }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   if (!point) return null;
   const name = dogMapPointName(point);
   const tags = point.tags.join(' · ');
@@ -31,7 +34,7 @@ export function DogMapDetail({ point }: { point: DogMapPoint | null }) {
       ]}
     >
       <ThemedText type="smallBold">
-        {name} · {point.score} 分
+        {t('{name} · {score} 分', { name, score: point.score })}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {point.grade}
@@ -41,7 +44,7 @@ export function DogMapDetail({ point }: { point: DogMapPoint | null }) {
         {METRICS.map((metric) => (
           <View key={metric.key} style={styles.metricRow}>
             <ThemedText type="small" themeColor="textSecondary">
-              {metric.label}
+              {t(metric.label)}
             </ThemedText>
             <ThemedText type="small">{point[metric.key]}%</ThemedText>
           </View>

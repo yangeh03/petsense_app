@@ -2,11 +2,13 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { useAuth } from '@/hooks/use-auth';
+import { useTranslation } from '@/i18n';
 import { ApiError, request } from '@/services/api';
 import { displayPlan, type DisplayPlan } from '@/services/display-plan';
 
 export function useDisplayPlan(deviceId: string | undefined) {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [revision, setRevision] = useState(0);
   const scope = user && deviceId ? `${user.id}:${deviceId}:${revision}` : '';
   const [result, setResult] = useState<{
@@ -35,7 +37,7 @@ export function useDisplayPlan(deviceId: string | undefined) {
           if (!active) return;
           // Older servers have no display-plan endpoint; keep their calibrated-map flow.
           const absent = failure instanceof ApiError && failure.status === 404;
-          setResult({ scope, plan: null, error: absent ? '' : '场地底图加载失败，请重试' });
+          setResult({ scope, plan: null, error: absent ? '' : t('场地底图加载失败，请重试') });
         })
         .finally(() => clearTimeout(timeout));
       return () => {
@@ -43,7 +45,7 @@ export function useDisplayPlan(deviceId: string | undefined) {
         controller.abort();
         clearTimeout(timeout);
       };
-    }, [scope, deviceId]),
+    }, [scope, deviceId, t]),
   );
   const scoped = scope && result?.scope === scope ? result : null;
   return {

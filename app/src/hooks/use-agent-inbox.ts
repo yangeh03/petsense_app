@@ -11,6 +11,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { useTranslation } from '@/i18n';
+
 import {
   fetchInbox,
   markAllInboxRead,
@@ -29,6 +31,7 @@ async function loadListing(petId?: number): Promise<InboxListing> {
 type Snapshot = { owner: number; listing: InboxListing | null; error: string };
 
 export function useAgentInbox(petId?: number) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const ownerId = user?.id ?? null;
   const ownerRef = useRef<number | null>(ownerId);
@@ -60,10 +63,10 @@ export function useAgentInbox(petId?: number) {
       setSnapshot((current) => ({
         owner,
         listing: current?.owner === owner ? current.listing : null,
-        error: '暂时读不到收件箱',
+        error: t('暂时读不到收件箱'),
       }));
     }
-  }, [ownerId, petId]);
+  }, [ownerId, petId, t]);
 
   useEffect(() => {
     if (ownerId == null) return; // 未登录：不拉取，推导值保持初始态
@@ -108,10 +111,10 @@ export function useAgentInbox(petId?: number) {
           };
         });
       } catch {
-        if (ownerRef.current === owner) failWith('标记已读失败');
+        if (ownerRef.current === owner) failWith(t('标记已读失败'));
       }
     },
-    [ownerId, failWith],
+    [ownerId, failWith, t],
   );
 
   const markAllRead = useCallback(async () => {
@@ -119,9 +122,9 @@ export function useAgentInbox(petId?: number) {
       await markAllInboxRead(items[0]?.id);
       await refresh();
     } catch {
-      failWith('全部已读失败');
+      failWith(t('全部已读失败'));
     }
-  }, [items, refresh, failWith]);
+  }, [items, refresh, failWith, t]);
 
   return {
     items,

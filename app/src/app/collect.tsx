@@ -19,6 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/hooks/use-auth';
+import { useTranslation } from '@/i18n';
 import { fetchMyDevice, loadToken } from '@/services/api';
 import { storageSpace } from '@/services/storage-space';
 import {
@@ -40,6 +41,7 @@ import {
 
 function Review({ clip, token, close }: { clip: Clip; token: string; close: () => void }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const player = useVideoPlayer(clip.uri ?? null);
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [selected, setSelected] = useState<Marker | null>(null);
@@ -67,7 +69,7 @@ function Review({ clip, token, close }: { clip: Clip; token: string; close: () =
         seq: selected.seq,
         video_ms: Math.round(player.currentTime * 1000),
       });
-      setMessage('已保存画面与 IMU 样本的对应关系');
+      setMessage(t('已保存画面与 IMU 样本的对应关系'));
     } catch (error) {
       setMessage(String(error));
     } finally {
@@ -80,7 +82,9 @@ function Review({ clip, token, close }: { clip: Clip; token: string; close: () =
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={{ padding: 24, paddingTop: 64, gap: 16 }}
       >
-        <Text style={{ color: theme.text, fontSize: 22, fontWeight: '700' }}>晃动帧校准</Text>
+        <Text style={{ color: theme.text, fontSize: 22, fontWeight: '700' }}>
+          {t('晃动帧校准')}
+        </Text>
         <VideoView player={player} style={{ width: '100%', height: 260 }} nativeControls />
         <View style={styles.row}>
           {[-0.1, 0.1].map((delta) => (
@@ -92,12 +96,14 @@ function Review({ clip, token, close }: { clip: Clip; token: string; close: () =
               }}
               style={[styles.button, { backgroundColor: theme.backgroundSelected }]}
             >
-              <Text style={{ color: theme.text }}>{delta < 0 ? '前移 0.1 秒' : '后移 0.1 秒'}</Text>
+              <Text style={{ color: theme.text }}>
+                {delta < 0 ? t('前移 0.1 秒') : t('后移 0.1 秒')}
+              </Text>
             </Pressable>
           ))}
         </View>
         <Text style={{ color: theme.textSecondary }}>
-          在画面中项圈开始明显晃动的位置暂停，再选择对应的 IMU 触发。
+          {t('在画面中项圈开始明显晃动的位置暂停，再选择对应的 IMU 触发。')}
         </Text>
         {markers.map((marker) => (
           <Pressable
@@ -114,18 +120,18 @@ function Review({ clip, token, close }: { clip: Clip; token: string; close: () =
           </Pressable>
         ))}
         {!markers.length && (
-          <Text style={{ color: theme.warningForeground }}>尚未收到同步触发样本</Text>
+          <Text style={{ color: theme.warningForeground }}>{t('尚未收到同步触发样本')}</Text>
         )}
         <Pressable
           disabled={!selected || clip.state !== 'uploaded' || saving}
           onPress={confirm}
           style={[styles.button, { backgroundColor: theme.tint }]}
         >
-          <Text>{saving ? '保存中' : '确认画面对齐'}</Text>
+          <Text>{saving ? t('保存中') : t('确认画面对齐')}</Text>
         </Pressable>
-        <Text style={{ color: theme.text }}>{message}</Text>
+        <Text style={{ color: theme.text }}>{t(message)}</Text>
         <Pressable onPress={close} style={styles.button}>
-          <Text style={{ color: theme.text }}>关闭</Text>
+          <Text style={{ color: theme.text }}>{t('关闭')}</Text>
         </Pressable>
       </ScrollView>
     </Modal>
@@ -168,6 +174,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const camera = useRef<CameraView>(null);
   const [permission, requestCamera] = useCameraPermissions();
   const [mic, requestMic] = useMicrophonePermissions();
@@ -240,7 +247,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
     };
   }, [ready]);
   usePreventRemove(recording || uploadingState, () => {
-    Alert.alert('任务进行中', '请先结束录像并等待保存或上传完成。');
+    Alert.alert(t('任务进行中'), t('请先结束录像并等待保存或上传完成。'));
   });
   useEffect(() => {
     if (!token || !deviceId) return;
@@ -300,7 +307,9 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
       const id = newId('session');
       await api(token, '/sessions', { id, device: deviceId, clock: value });
       setSession(id);
-      setMessage(`北京时间已校准，网络误差约 ±${value.uncertaintyMs.toFixed(0)} ms`);
+      setMessage(
+        t('北京时间已校准，网络误差约 ±{error} ms', { error: value.uncertaintyMs.toFixed(0) }),
+      );
     } catch (error) {
       setMessage(String(error));
     } finally {
@@ -312,7 +321,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
     try {
       await api(token, `/sessions/${session}/control`, { action: start ? 'start' : 'stop' });
       setMessage(
-        start ? '已发送启动请求，等待 SD 写入状态确认' : '已发送停止请求，等待板端状态确认',
+        start ? t('已发送启动请求，等待 SD 写入状态确认') : t('已发送停止请求，等待板端状态确认'),
       );
     } catch (error) {
       setMessage(String(error));
@@ -368,7 +377,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
       try {
         await saveClip(clip);
         if (stopping.current || stopReason.current || !active.current)
-          throw new Error('录像启动已取消');
+          throw new Error(t('录像启动已取消'));
         const start = performance.now();
         clip.start_mono_ms = start;
         clip.start_utc_ms = utcNow(anchor, start);
@@ -376,7 +385,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
         const videoPromise = camera.current!.recordAsync({ maxDuration: 300 });
         await saveClip(clip);
         const video = await videoPromise;
-        if (!video?.uri) throw new Error('相机未返回完整视频');
+        if (!video?.uri) throw new Error(t('相机未返回完整视频'));
         const end = performance.now();
         clip.duration_ms = end - start;
         clip.end_utc_ms = utcNow(anchor, end);
@@ -387,7 +396,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
         }
         clip.interrupted = stopReason.current;
         await retainVideo(clip, video.uri);
-        setMessage('视频已保存在手机，等待上传');
+        setMessage(t('视频已保存在手机，等待上传'));
       } catch (error) {
         clip.error = String(error);
         clip.state = 'interrupted';
@@ -405,7 +414,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
         else setAction('');
       }
     },
-    [session, ready, reload, ownerId, deviceId],
+    [session, ready, reload, ownerId, deviceId, t],
   );
   const choose = useCallback(
     async (event: string) => {
@@ -447,11 +456,11 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
       !clockRef.current ||
       utcNow(clockRef.current) - received > 15000
     ) {
-      setMessage('请先等待项圈 SD 采集启动成功');
+      setMessage(t('请先等待项圈 SD 采集启动成功'));
       return;
     }
     if (recording) {
-      setMessage('先结束当前录像，再录制校准片段');
+      setMessage(t('先结束当前录像，再录制校准片段'));
       return;
     }
     try {
@@ -460,11 +469,11 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
       desired.current = 'calibration';
       void record('calibration', marker);
       await api(token, `/sessions/${session}/control`, { action: 'arm', marker });
-      setMessage('保持项圈静止，等待板端确认');
+      setMessage(t('保持项圈静止，等待板端确认'));
       let confirmed = false;
       for (let attempt = 0; attempt < 30; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 1000));
-        if (!active.current || !current.current) throw new Error('校准已取消');
+        if (!active.current || !current.current) throw new Error(t('校准已取消'));
         const status = await api<{ frame: DeviceFrame | null }>(token, `/device/${deviceId}`);
         if (
           status.frame?.session_id === session &&
@@ -475,7 +484,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
           break;
         }
       }
-      if (!confirmed) throw new Error('项圈未确认静止校准状态，请结束录像后重试');
+      if (!confirmed) throw new Error(t('项圈未确认静止校准状态，请结束录像后重试'));
       setCountdown(5);
       let remaining = 5;
       countdownTimer.current = setInterval(() => {
@@ -484,7 +493,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
         if (remaining === 0) {
           clearInterval(countdownTimer.current!);
           countdownTimer.current = null;
-          setMessage('现在晃动项圈一次，完成后结束录像');
+          setMessage(t('现在晃动项圈一次，完成后结束录像'));
         }
       }, 1000);
     } catch (error) {
@@ -501,13 +510,13 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
     setBusy(true);
     try {
       await uploadClip(token, clip, (bytes) =>
-        setMessage(`上传 ${Math.round((bytes / (clip.size ?? 1)) * 100)}%`),
+        setMessage(t('上传 {percent}%', { percent: Math.round((bytes / (clip.size ?? 1)) * 100) })),
       );
-      setMessage('视频与动作标注已落盘到云端');
+      setMessage(t('视频与动作标注已落盘到云端'));
     } catch (error) {
       clip.error = String(error);
       await saveClip(clip);
-      setMessage(`${error}，本地文件已保留，可重试续传`);
+      setMessage(t('{error}，本地文件已保留，可重试续传', { error: String(error) }));
     } finally {
       uploading.current = false;
       setUploadingState(false);
@@ -537,12 +546,12 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
         <Pressable
           onPress={() => {
             if (recording) {
-              Alert.alert('录像中', '请先停止录像');
+              Alert.alert(t('录像中'), t('请先停止录像'));
               return;
             }
             router.back();
           }}
-          accessibilityLabel="返回"
+          accessibilityLabel={t('返回')}
         >
           <SymbolView
             name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
@@ -550,16 +559,16 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
             tintColor={theme.text}
           />
         </Pressable>
-        <Text style={[styles.title, color]}>PetSense 数据采集</Text>
+        <Text style={[styles.title, color]}>{t('PetSense 数据采集')}</Text>
       </View>
       <Text style={muted}>
-        {clock ? bj(now) : '北京时间未校准'} · {fresh ? '项圈已连接' : '等待项圈'}
+        {clock ? bj(now) : t('北京时间未校准')} · {fresh ? t('项圈已连接') : t('等待项圈')}
       </Text>
       {!session && (
         <View style={styles.row}>
-          <Text style={muted}>{deviceId || '未绑定项圈'}</Text>
+          <Text style={muted}>{deviceId || t('未绑定项圈')}</Text>
           <ActionButton
-            label="连接并校时"
+            label={t('连接并校时')}
             onPress={connect}
             disabled={busy || !token || !deviceId}
           />
@@ -572,7 +581,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
       )}
       <View style={styles.row}>
         <ActionButton
-          label="开始项圈采集"
+          label={t('开始项圈采集')}
           onPress={() => collar(true)}
           disabled={
             busy ||
@@ -584,12 +593,12 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
           }
         />
         <ActionButton
-          label="停止项圈采集"
+          label={t('停止项圈采集')}
           onPress={() => collar(false)}
           disabled={busy || !session || recording}
         />
         <ActionButton
-          label="录制晃动校准"
+          label={t('录制晃动校准')}
           onPress={calibrate}
           disabled={
             !ready ||
@@ -607,20 +616,32 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
           color: device?.disk_errors || device?.queue_drops ? theme.danger : theme.textSecondary,
         }}
       >
-        项圈时钟 {device?.utc_us ? '已校准' : '等待校准'} · SD{' '}
-        {device?.sd_ready ? '已挂载' : '未就绪'} · {device?.capture_active ? '正在采集' : '未采集'}{' '}
-        · 落盘 {device?.persisted_rows ?? 0} 条{'\n'}
-        缺失时隙 {device?.missed_deadlines ?? 0} · 队列丢样 {device?.queue_drops ?? 0} · 写入错误{' '}
-        {device?.disk_errors ?? 0}
-        {'\n'}SD 剩余 / 总容量：
+        {t('项圈时钟 {state}', {
+          state: device?.utc_us ? t('已校准') : t('等待校准'),
+        })}
+        {' · SD '}
+        {device?.sd_ready ? t('已挂载') : t('未就绪')}
+        {' · '}
+        {device?.capture_active ? t('正在采集') : t('未采集')} {'· '}
+        {t('落盘 {count} 条', { count: device?.persisted_rows ?? 0 })}
+        {'\n'}
+        {t('缺失时隙 {count}', { count: device?.missed_deadlines ?? 0 })}
+        {' · '}
+        {t('队列丢样 {count}', { count: device?.queue_drops ?? 0 })}
+        {' · '}
+        {t('写入错误 {count}', { count: device?.disk_errors ?? 0 })}
+        {'\n'}
+        {t('SD 剩余 / 总容量：')}
         {fresh
           ? `${storageSpace(device?.sd_free_bytes)} / ${storageSpace(device?.sd_total_bytes)}`
-          : '等待设备在线'}
-        {device?.storage_draining && !device?.capture_active ? ' · 正在完成写入，请勿断电' : ''}
+          : t('等待设备在线')}
+        {device?.storage_draining && !device?.capture_active
+          ? ' · ' + t('正在完成写入，请勿断电')
+          : ''}
       </Text>
       {Platform.OS === 'web' ? (
         <View style={[styles.preview, { backgroundColor: theme.backgroundSelected }]}>
-          <Text style={color}>录像请在 iPhone 的 Expo Go 中打开</Text>
+          <Text style={color}>{t('录像请在 iPhone 的 Expo Go 中打开')}</Text>
         </View>
       ) : permission?.granted && mic?.granted ? (
         <CameraView
@@ -634,7 +655,7 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
         />
       ) : (
         <ActionButton
-          label="允许相机与麦克风"
+          label={t('允许相机与麦克风')}
           onPress={async () => {
             await requestCamera();
             await requestMic();
@@ -643,17 +664,19 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
       )}
       {countdown !== null && (
         <Text style={[styles.countdown, { color: theme.tintForeground }]}>
-          {countdown > 0 ? `保持静止 ${countdown}` : '晃动项圈'}
+          {countdown > 0 ? t('保持静止 {count}', { count: countdown }) : t('晃动项圈')}
         </Text>
       )}
       <View style={styles.row}>
         <Text style={[color, { flex: 1 }]}>
           {recording
-            ? `录像中 · ${EVENTS.find((v) => v[0] === action)?.[1] ?? '时间校准'}`
-            : '待录制'}{' '}
-          · {clock ? `时钟误差 ±${clock.uncertaintyMs.toFixed(0)} ms` : ''}
+            ? t('录像中 · {event}', {
+                event: EVENTS.find((v) => v[0] === action)?.[1] ?? t('时间校准'),
+              })
+            : t('待录制')}{' '}
+          · {clock ? t('时钟误差 ±{error} ms', { error: clock.uncertaintyMs.toFixed(0) }) : ''}
         </Text>
-        <ActionButton label="结束录像" onPress={stop} disabled={!recording} />
+        <ActionButton label={t('结束录像')} onPress={stop} disabled={!recording} />
       </View>
       <View style={styles.events}>
         {EVENTS.map(([id, label]) => (
@@ -676,30 +699,30 @@ function CollectionScreen({ ownerId }: { ownerId: number }) {
         ))}
       </View>
       <Text accessibilityLiveRegion="polite" style={{ color: theme.warningForeground }}>
-        {message}
+        {t(message)}
       </Text>
-      <Text style={[color, { fontSize: 20, fontWeight: '700' }]}>本机录像</Text>
+      <Text style={[color, { fontSize: 20, fontWeight: '700' }]}>{t('本机录像')}</Text>
       {clips.map((clip) => (
         <View key={clip.id} style={[styles.clip, { borderColor: theme.backgroundSelected }]}>
           <Text style={color}>
-            {bj(clip.start_utc_ms)} · {clip.labels.length} 段标签
+            {bj(clip.start_utc_ms)} · {t('{count} 段标签', { count: clip.labels.length })}
           </Text>
           <Text style={muted}>
             {clip.state === 'uploaded'
-              ? '云端已确认'
+              ? t('云端已确认')
               : clip.uri
-                ? '待上传 / 可续传'
-                : '录像中断，文件尚未确认'}{' '}
+                ? t('待上传 / 可续传')
+                : t('录像中断，文件尚未确认')}{' '}
             · {((clip.size ?? 0) / 1024 / 1024).toFixed(1)} MB
           </Text>
           <View style={styles.row}>
             <ActionButton
-              label={clip.state === 'uploaded' ? '已上传' : '上传 / 重试'}
+              label={clip.state === 'uploaded' ? t('已上传') : t('上传 / 重试')}
               onPress={() => upload(clip)}
               disabled={busy || recording || !clip.uri || clip.state === 'uploaded'}
             />
             <ActionButton
-              label="查看 / 对齐"
+              label={t('查看 / 对齐')}
               onPress={() => setReview(clip)}
               disabled={!clip.uri || recording}
             />

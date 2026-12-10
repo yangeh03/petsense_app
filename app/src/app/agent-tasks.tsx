@@ -13,10 +13,14 @@ import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Shadows } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { dateLocale, useTranslation } from '@/i18n';
 import { fetchDashboard } from '@/services/api';
 import { agentTaskOp, fetchAgentTasks, type AgentTask } from '@/services/agent';
 
 type MultiPlatformIcon = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
+
+/** 组件内取到的 t：类型与 use-translation 的 TranslationParams 保持一致。 */
+type Translator = (key: string, params?: Record<string, string | number>) => string;
 
 const KIND_ICONS: Record<AgentTask['kind'], MultiPlatformIcon> = {
   fact_watch: { ios: 'eye', android: 'visibility', web: 'visibility' },
@@ -37,7 +41,7 @@ const CHEVRON_ICON: MultiPlatformIcon = {
 };
 
 function formatWhen(iso: string): string {
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(dateLocale(), {
     timeZone: 'Asia/Shanghai',
     month: 'numeric',
     day: 'numeric',
@@ -47,16 +51,22 @@ function formatWhen(iso: string): string {
   }).format(new Date(iso));
 }
 
-function conditionText(task: AgentTask): string | null {
+function conditionText(task: AgentTask, t: Translator): string | null {
   if (!task.condition) return null;
-  const unit = task.condition.metric === 'walkSeconds' ? '分钟' : '次';
+  const unit = task.condition.metric === 'walkSeconds' ? t('分钟@task') : t('次@task');
   const value =
     task.condition.metric === 'walkSeconds'
       ? Math.round(task.condition.value / 60)
       : task.condition.value;
-  const direction = task.condition.op === 'at_least' ? '达到或超过' : '不多于';
-  const scope = task.condition.scope === 'daily' ? '单日' : '累计';
-  return `${scope}${task.featureLabel ?? ''} ${direction} ${value} ${unit} 时提醒`;
+  const direction = task.condition.op === 'at_least' ? t('达到或超过@task') : t('不多于@task');
+  const scope = task.condition.scope === 'daily' ? t('单日@task') : t('累计@task');
+  return t('{scope}{feature} {direction} {value} {unit} 时提醒', {
+    scope,
+    feature: task.featureLabel ?? '',
+    direction,
+    value,
+    unit,
+  });
 }
 
 /** 状态胶囊配色：进行中绿、已交付珊瑚橙、等待基线琥珀、暂停/取消中性 */
@@ -81,6 +91,7 @@ function TaskRow({
   onChanged: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // 截止判断只在首渲染取一次当前时间，避免 render 里反复调用不纯函数
@@ -94,7 +105,7 @@ function TaskRow({
       await agentTaskOp(petId, task.id, op);
       onChanged();
     } catch (exc) {
-      const message = exc instanceof Error && exc.message ? exc.message : '操作失败';
+      const message = exc instanceof Error && exc.message ? exc.message : t('操作失败');
       setError(message); // 409 的服务端消息说明当前状态，如实展示
     } finally {
       setBusy(false);
@@ -131,28 +142,32 @@ function TaskRow({
         <View style={styles.deadline}>
           <SymbolView name={CLOCK_ICON} tintColor={deadlineColor} size={11} />
           <ThemedText type="small" style={{ color: deadlineColor }}>
-            {overdue ? '已过截止 ' : '截止 '}
-            {formatWhen(task.deadlineAt)}
+            {overdue
+              ? t('已过截止 {when}', { when: formatWhen(task.deadlineAt) })
+              : t('截止 {when}', { when: formatWhen(task.deadlineAt) })}
           </ThemedText>
         </View>
       </View>
       <ThemedText type="default">{task.question}</ThemedText>
-      {conditionText(task) ? (
+      {conditionText(task, t) ? (
         <ThemedText type="small" themeColor="textSecondary">
-          {conditionText(task)}
+          {conditionText(task, t)}
         </ThemedText>
       ) : null}
       <View style={[styles.divider, { backgroundColor: theme.backgroundSelected }]} />
       <View style={styles.footerRow}>
         <ThemedText type="small" themeColor="textSecondary">
-          提醒 {task.reminders} · 回信 {task.letters}
-          {task.currentVersion > 1 ? ` · 第 ${task.currentVersion} 版` : ''}
+          {t('提醒 {reminders} · 回信 {letters}', {
+            reminders: task.reminders,
+            letters: task.letters,
+          })}
+          {task.currentVersion > 1 ? t(' · 第 {version} 版', { version: task.currentVersion }) : ''}
         </ThemedText>
         {task.conversationId && !task.conversationDeleted ? (
           <Pressable
             accessibilityRole="link"
             // 显式给标签：否则箭头图标的名字（Forward）会被拼进来，读成「回到原会话, Forward」
-            accessibilityLabel="回到原会话"
+            accessibilityLabel={t('回到原会话')}
             onPress={() =>
               // 回到确认这个委托的会话（W16）：与收件箱深链同一机制，带上会话参数回到伙伴页
               router.replace({
@@ -163,7 +178,7 @@ function TaskRow({
             style={styles.topicLink}
           >
             <ThemedText type="small" themeColor="tintForeground">
-              回到原会话
+              {t('回到原会话')}
             </ThemedText>
             <SymbolView name={CHEVRON_ICON} tintColor={theme.tint} size={11} accessible={false} />
           </Pressable>
@@ -183,7 +198,7 @@ function TaskRow({
               ]}
             >
               <ThemedText type="smallBold" themeColor="tintForeground">
-                恢复观察
+                {t('恢复观察')}
               </ThemedText>
             </Pressable>
           ) : (
@@ -194,7 +209,7 @@ function TaskRow({
               style={[styles.op, { borderColor: theme.backgroundSelected }]}
             >
               <ThemedText type="smallBold" themeColor="textSecondary">
-                暂停
+                {t('暂停')}
               </ThemedText>
             </Pressable>
           )}
@@ -205,7 +220,7 @@ function TaskRow({
             style={[styles.op, { borderColor: theme.backgroundSelected }]}
           >
             <ThemedText type="smallBold" themeColor="textSecondary">
-              取消委托
+              {t('取消委托')}
             </ThemedText>
           </Pressable>
         </View>
@@ -221,6 +236,7 @@ function TaskRow({
 
 export default function AgentTasksScreen() {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [petId, setPetId] = useState<number | null>(null);
   const [tasks, setTasks] = useState<AgentTask[] | null>(null);
@@ -233,9 +249,9 @@ export default function AgentTasksScreen() {
       setTasks(data.tasks);
       setError('');
     } catch {
-      setError('委托簿暂时没能取回，点这里重试');
+      setError(t('委托簿暂时没能取回，点这里重试'));
     }
-  }, [user, petId]);
+  }, [user, petId, t]);
 
   useEffect(() => {
     if (!user) return;
@@ -245,12 +261,12 @@ export default function AgentTasksScreen() {
         if (active && data.pet) setPetId(data.pet.id);
       })
       .catch(() => {
-        if (active) setError('暂时没能取回宠物信息');
+        if (active) setError(t('暂时没能取回宠物信息'));
       });
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     void Promise.resolve().then(reload);
@@ -260,7 +276,7 @@ export default function AgentTasksScreen() {
     return (
       <View style={[styles.container, styles.center, { backgroundColor: theme.background }]}>
         <ThemedText type="small" themeColor="textSecondary">
-          登录后可以查看你的委托。
+          {t('登录后可以查看你的委托。')}
         </ThemedText>
       </View>
     );
@@ -287,9 +303,9 @@ export default function AgentTasksScreen() {
             tintColor={theme.textSecondary}
             size={32}
           />
-          <ThemedText type="smallBold">还没有委托</ThemedText>
+          <ThemedText type="smallBold">{t('还没有委托')}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.emptyHint}>
-            在伙伴会话里说「帮我留意…」，确认后就会出现在这里。
+            {t('在伙伴会话里说「帮我留意…」，确认后就会出现在这里。')}
           </ThemedText>
         </View>
       ) : null}

@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { useAuth } from '@/hooks/use-auth';
 import { useDemoSession } from '@/hooks/use-demo-mode';
+import { useTranslation } from '@/i18n';
 import { fetchDashboard } from '@/services/api';
 import { demoDashboard, demoObservations } from '@/services/demo-telemetry';
 import { refreshCareRules } from '@/services/care-rules';
@@ -19,6 +20,7 @@ type Result = {
 
 /** Scope cached data to the signed-in user; refresh profile, history and current snapshot together. */
 export function useObservations(period: ObservationPeriod, enabled = true, includeDemo = false) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const demo = useDemoSession(includeDemo);
   const fetchEnabled = enabled && !demo;
@@ -62,11 +64,11 @@ export function useObservations(period: ObservationPeriod, enabled = true, inclu
     }));
     setError(
       dashboard.status === 'rejected' || observations.status === 'rejected'
-        ? '部分数据未能更新，已保留最近记录。请重试。'
+        ? t('部分数据未能更新，已保留最近记录。请重试。')
         : '',
     );
     setBusy(false);
-  }, [user, period, fetchEnabled]);
+  }, [user, period, fetchEnabled, t]);
   useFocusEffect(
     useCallback(() => {
       if (!fetchEnabled) return;

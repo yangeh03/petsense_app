@@ -24,6 +24,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { usePetChanges } from '@/hooks/use-pet-changes';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import {
   absoluteUrl,
   addWeightRecord,
@@ -52,6 +53,7 @@ export default function PetScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const navigation = useNavigation();
+  const { t } = useTranslation();
   const { user, loading: authLoading } = useAuth();
   const [resource, setResource] = useState<{ userId: number; pet: SocialPet | null } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -91,11 +93,11 @@ export default function PetScreen() {
       setResource({ userId: user.id, pet: result.pets[0] ?? null });
       setLoadError('');
     } catch {
-      if (current === sequence.current) setLoadError('宠物资料加载失败，请检查网络后重试');
+      if (current === sequence.current) setLoadError(t('宠物资料加载失败，请检查网络后重试'));
     } finally {
       if (current === sequence.current) setLoading(false);
     }
-  }, [user]);
+  }, [user, t]);
   useFocusEffect(
     useCallback(() => {
       void load();
@@ -145,11 +147,11 @@ export default function PetScreen() {
     if (!pet || weightBusy) return;
     const kg = Number(weightKg.trim());
     if (!Number.isFinite(kg) || kg < 0.1 || kg > 100) {
-      setWeightError('体重请输入 0.1—100 之间的公斤数');
+      setWeightError(t('体重请输入 0.1—100 之间的公斤数'));
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(weightDate.trim())) {
-      setWeightError('日期格式：2026-11-22');
+      setWeightError(t('日期格式：2026-11-22'));
       return;
     }
     setWeightBusy(true);
@@ -160,7 +162,7 @@ export default function PetScreen() {
       await loadWeights(pet.id);
       await load(); // 刷新 pet.latestWeight
     } catch (exc) {
-      setWeightError(exc instanceof Error ? exc.message : '保存失败，请稍后再试');
+      setWeightError(exc instanceof Error ? exc.message : t('保存失败，请稍后再试'));
     } finally {
       setWeightBusy(false);
     }
@@ -175,7 +177,7 @@ export default function PetScreen() {
       await loadWeights(pet.id);
       await load();
     } catch (exc) {
-      setWeightError(exc instanceof Error ? exc.message : '删除失败，请稍后再试');
+      setWeightError(exc instanceof Error ? exc.message : t('删除失败，请稍后再试'));
     } finally {
       setWeightBusy(false);
     }
@@ -195,7 +197,7 @@ export default function PetScreen() {
       const asset = result.assets?.[0];
       if (!asset) return;
       if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) {
-        setError('图片超过 10MB，请选择较小的照片');
+        setError(t('图片超过 10MB，请选择较小的照片'));
         return;
       }
       setDraft((current) =>
@@ -212,7 +214,7 @@ export default function PetScreen() {
           : null,
       );
     } catch {
-      setError('无法打开相册，请检查照片访问权限后重试');
+      setError(t('无法打开相册，请检查照片访问权限后重试'));
     } finally {
       setPicking(false);
     }
@@ -230,7 +232,7 @@ export default function PetScreen() {
       setResource({ userId: user.id, pet: result.pet });
       setDraft(null);
       setOriginal(null);
-      setSuccess('宠物资料已保存');
+      setSuccess(t('宠物资料已保存'));
       notifyPetChanged(user.id);
     } catch (exc) {
       if (current === sequence.current) setError(petSaveError(exc));
@@ -252,7 +254,7 @@ export default function PetScreen() {
           onPress={back}
           disabled={saving || picking}
           accessibilityRole="button"
-          accessibilityLabel="返回"
+          accessibilityLabel={t('返回')}
           style={styles.headerAction}
         >
           <SymbolView
@@ -262,7 +264,7 @@ export default function PetScreen() {
           />
         </Pressable>
         <ThemedText type="smallBold" style={styles.title}>
-          {editing ? '编辑宠物资料' : '宠物档案'}
+          {editing ? t('编辑宠物资料') : t('宠物档案')}
         </ThemedText>
         {pet && !editing ? (
           <Pressable
@@ -277,7 +279,7 @@ export default function PetScreen() {
             style={styles.headerAction}
           >
             <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-              编辑
+              {t('编辑')}
             </ThemedText>
           </Pressable>
         ) : (
@@ -292,16 +294,16 @@ export default function PetScreen() {
           <ActivityIndicator color={theme.tint} style={styles.loader} />
         ) : !user ? (
           <View style={styles.empty}>
-            <ThemedText type="subtitle">登录后管理宠物档案</ThemedText>
+            <ThemedText type="subtitle">{t('登录后管理宠物档案')}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              名字、照片和项圈资料会保存在你的账号中。
+              {t('名字、照片和项圈资料会保存在你的账号中。')}
             </ThemedText>
             <Pressable
               onPress={() => router.push('/login')}
               style={[styles.primary, { backgroundColor: theme.tint }]}
             >
               <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                去登录
+                {t('去登录')}
               </ThemedText>
             </Pressable>
           </View>
@@ -314,7 +316,7 @@ export default function PetScreen() {
                 </ThemedText>
                 <Pressable onPress={() => void load()} accessibilityRole="button">
                   <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                    重新加载
+                    {t('重新加载')}
                   </ThemedText>
                 </Pressable>
               </View>
@@ -323,7 +325,7 @@ export default function PetScreen() {
               editing && draft && original ? (
                 <>
                   <ThemedText type="small" themeColor="textSecondary">
-                    让每个页面都认识同一个它。修改只会在保存后生效。
+                    {t('让每个页面都认识同一个它。修改只会在保存后生效。')}
                   </ThemedText>
                   <PetProfileForm
                     pet={original}
@@ -338,14 +340,14 @@ export default function PetScreen() {
                     onPickPhoto={() => void pickPhoto()}
                   />
                   <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-                    <ThemedText type="smallBold">体重记录</ThemedText>
+                    <ThemedText type="smallBold">{t('体重记录')}</ThemedText>
                     <View style={styles.weightInputs}>
                       <TextInput
                         value={weightKg}
                         onChangeText={setWeightKg}
                         editable={!weightBusy}
-                        accessibilityLabel="体重公斤数"
-                        placeholder="公斤，如 4.5"
+                        accessibilityLabel={t('体重公斤数')}
+                        placeholder={t('公斤，如 4.5')}
                         placeholderTextColor={theme.textSecondary}
                         keyboardType="decimal-pad"
                         returnKeyType="done"
@@ -362,7 +364,7 @@ export default function PetScreen() {
                         value={weightDate}
                         onChangeText={setWeightDate}
                         editable={!weightBusy}
-                        accessibilityLabel="称重日期"
+                        accessibilityLabel={t('称重日期')}
                         placeholder="2026-11-22"
                         placeholderTextColor={theme.textSecondary}
                         returnKeyType="done"
@@ -378,7 +380,7 @@ export default function PetScreen() {
                       />
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel="添加体重记录"
+                        accessibilityLabel={t('添加体重记录')}
                         disabled={weightBusy || !weightKg.trim()}
                         onPress={() => void addWeight()}
                         style={[
@@ -395,7 +397,7 @@ export default function PetScreen() {
                           <ActivityIndicator size="small" color={theme.onTint} />
                         ) : (
                           <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                            记一笔
+                            {t('记一笔')}
                           </ThemedText>
                         )}
                       </Pressable>
@@ -414,20 +416,22 @@ export default function PetScreen() {
                           </ThemedText>
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`删除 ${record.measuredOn} 的体重记录`}
+                            accessibilityLabel={t('删除 {date} 的体重记录', {
+                              date: record.measuredOn,
+                            })}
                             disabled={weightBusy}
                             onPress={() => void removeWeight(record.id)}
                             style={styles.weightDelete}
                           >
                             <ThemedText type="small" style={{ color: theme.danger }}>
-                              删除
+                              {t('删除')}
                             </ThemedText>
                           </Pressable>
                         </View>
                       ))
                     ) : (
                       <ThemedText type="small" themeColor="textSecondary">
-                        还没有体重记录；同一天再记会覆盖当天的数值。
+                        {t('还没有体重记录；同一天再记会覆盖当天的数值。')}
                       </ThemedText>
                     )}
                   </View>
@@ -446,7 +450,7 @@ export default function PetScreen() {
                       type="small"
                       style={{ color: theme.danger }}
                     >
-                      {error}。修改已保留，可重试保存。
+                      {t('{error}。修改已保留，可重试保存。', { error })}
                     </ThemedText>
                   )}
                   <Pressable
@@ -466,7 +470,7 @@ export default function PetScreen() {
                       <ActivityIndicator color={theme.onTint} />
                     ) : (
                       <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                        保存修改
+                        {t('保存修改')}
                       </ThemedText>
                     )}
                   </Pressable>
@@ -477,7 +481,7 @@ export default function PetScreen() {
                     style={styles.primary}
                   >
                     <ThemedText type="small" themeColor="textSecondary">
-                      取消编辑
+                      {t('取消编辑')}
                     </ThemedText>
                   </Pressable>
                 </>
@@ -508,49 +512,54 @@ export default function PetScreen() {
                       {pet.name}
                     </ThemedText>
                     <ThemedText type="small" themeColor="textSecondary">
-                      {speciesLabel(pet.species)} · {pet.breed || '品种未填写'}
+                      {speciesLabel(pet.species)} · {pet.breed || t('品种未填写')}
                     </ThemedText>
                   </View>
                   <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-                    <ThemedText type="smallBold">基本资料</ThemedText>
-                    <Detail label="名字" value={pet.name} />
-                    <Detail label="物种" value={speciesLabel(pet.species)} />
-                    <Detail label="品种" value={pet.breed || '未填写'} />
+                    <ThemedText type="smallBold">{t('基本资料')}</ThemedText>
+                    <Detail label={t('名字')} value={pet.name} />
+                    <Detail label={t('物种')} value={speciesLabel(pet.species)} />
+                    <Detail label={t('品种')} value={pet.breed || t('未填写@pet')} />
                     <Detail
-                      label="生日"
+                      label={t('生日')}
                       value={
                         pet.birthDate
                           ? `${birthLabel(pet)}${ageLabel(pet) ? ` · ${ageLabel(pet)}` : ''}`
-                          : '未填写'
+                          : t('未填写@pet')
                       }
                     />
                     <Detail
-                      label="体重"
+                      label={t('体重')}
                       value={
                         pet.latestWeight
                           ? `${pet.latestWeight.weightKg} kg · ${pet.latestWeight.measuredOn}`
-                          : '未记录'
+                          : t('未记录')
                       }
                     />
                   </View>
                   <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-                    <ThemedText type="smallBold">守护它的项圈</ThemedText>
+                    <ThemedText type="smallBold">{t('守护它的项圈')}</ThemedText>
                     {pet.device_id ? (
                       <>
-                        <Detail label="设备编码" value={pet.device_id} />
-                        <Detail label="连接状态" value={pet.online ? '在线' : '暂未在线'} />
+                        <Detail label={t('设备编码')} value={pet.device_id} />
                         <Detail
-                          label="电量"
-                          value={pet.batteryPercent != null ? `${pet.batteryPercent}%` : '暂无数据'}
+                          label={t('连接状态')}
+                          value={pet.online ? t('在线') : t('暂未在线')}
+                        />
+                        <Detail
+                          label={t('电量')}
+                          value={
+                            pet.batteryPercent != null ? `${pet.batteryPercent}%` : t('暂无数据')
+                          }
                         />
                         <ThemedText type="small" themeColor="textSecondary">
-                          修改资料会保留项圈绑定和历史记录。
+                          {t('修改资料会保留项圈绑定和历史记录。')}
                         </ThemedText>
                       </>
                     ) : (
                       <>
                         <ThemedText type="small" themeColor="textSecondary">
-                          尚未绑定项圈，绑定后可接收真实健康数据。
+                          {t('尚未绑定项圈，绑定后可接收真实健康数据。')}
                         </ThemedText>
                         <Pressable
                           accessibilityRole="button"
@@ -558,7 +567,7 @@ export default function PetScreen() {
                           style={[styles.secondary, { backgroundColor: theme.tintBackground }]}
                         >
                           <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                            绑定项圈
+                            {t('绑定项圈')}
                           </ThemedText>
                         </Pressable>
                       </>
@@ -570,9 +579,9 @@ export default function PetScreen() {
               !loadError && (
                 <View style={styles.empty}>
                   <ThemedText style={styles.emoji}>🐾</ThemedText>
-                  <ThemedText type="subtitle">先认识你的毛孩子</ThemedText>
+                  <ThemedText type="subtitle">{t('先认识你的毛孩子')}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
-                    建立一份宠物档案，再绑定项圈。每个账号管理一只宠物。
+                    {t('建立一份宠物档案，再绑定项圈。每个账号管理一只宠物。')}
                   </ThemedText>
                   <Pressable
                     accessibilityRole="button"
@@ -580,7 +589,7 @@ export default function PetScreen() {
                     style={[styles.primary, { backgroundColor: theme.tint }]}
                   >
                     <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-                      建立宠物档案
+                      {t('建立宠物档案')}
                     </ThemedText>
                   </Pressable>
                 </View>
@@ -600,9 +609,9 @@ export default function PetScreen() {
             accessibilityViewIsModal
             style={[styles.dialog, { backgroundColor: theme.backgroundElement }]}
           >
-            <ThemedText type="subtitle">放弃未保存的修改？</ThemedText>
+            <ThemedText type="subtitle">{t('放弃未保存的修改？')}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              名字、资料和头像修改尚未保存。
+              {t('名字、资料和头像修改尚未保存。')}
             </ThemedText>
             <Pressable
               accessibilityRole="button"
@@ -610,7 +619,7 @@ export default function PetScreen() {
               style={[styles.primary, { backgroundColor: theme.tintBackground }]}
             >
               <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                继续编辑
+                {t('继续编辑')}
               </ThemedText>
             </Pressable>
             <Pressable
@@ -626,7 +635,7 @@ export default function PetScreen() {
               style={styles.primary}
             >
               <ThemedText type="smallBold" style={{ color: theme.danger }}>
-                放弃修改
+                {t('放弃修改')}
               </ThemedText>
             </Pressable>
           </View>

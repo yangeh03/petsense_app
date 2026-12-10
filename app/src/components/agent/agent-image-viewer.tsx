@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 
 type Props = {
   images: ImageSource[];
@@ -20,6 +21,7 @@ export default function AgentImageViewer({
   onImageIndexChange,
 }: Props) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const source = images[imageIndex];
   return (
     <Modal
@@ -34,10 +36,12 @@ export default function AgentImageViewer({
             disabled={imageIndex === 0}
             onPress={() => onImageIndexChange(imageIndex - 1)}
           >
-            <ThemedText themeColor={imageIndex === 0 ? 'textSecondary' : 'text'}>上一张</ThemedText>
+            <ThemedText themeColor={imageIndex === 0 ? 'textSecondary' : 'text'}>
+              {t('上一张')}
+            </ThemedText>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={onRequestClose}>
-            <ThemedText>关闭</ThemedText>
+            <ThemedText>{t('关闭')}</ThemedText>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -45,7 +49,7 @@ export default function AgentImageViewer({
             onPress={() => onImageIndexChange(imageIndex + 1)}
           >
             <ThemedText themeColor={imageIndex >= images.length - 1 ? 'textSecondary' : 'text'}>
-              下一张
+              {t('下一张')}
             </ThemedText>
           </Pressable>
         </View>
@@ -53,7 +57,10 @@ export default function AgentImageViewer({
           source={source}
           contentFit="contain"
           style={styles.image}
-          accessibilityLabel={`第 ${imageIndex + 1} 张，共 ${images.length} 张`}
+          accessibilityLabel={t('第 {index} 张，共 {total} 张', {
+            index: imageIndex + 1,
+            total: images.length,
+          })}
         />
       </View>
     </Modal>

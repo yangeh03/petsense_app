@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Shadows } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { duration } from '@/services/observation-view';
 import { timelineSegments, walkingShare } from '@/services/timeline-view';
 import type { DayTimeline } from '@/types/observations';
@@ -26,19 +27,22 @@ export function ActivityCard({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const segments = timelineSegments(timeline);
   const share = walkingShare(summary);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="查看完整健康记录"
+      accessibilityLabel={t('查看完整健康记录')}
       onPress={onPress}
       style={[styles.card, { backgroundColor: theme.backgroundElement }]}
     >
       <View style={styles.rowBetween}>
-        <ThemedText style={styles.sectionTitle}>今日记录</ThemedText>
+        <ThemedText style={styles.sectionTitle}>{t('今日记录')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {hasCoverage && summary ? `已观测${duration(summary.observedSeconds)}` : '尚未开始观测'}
+          {hasCoverage && summary
+            ? t('已观测{duration}', { duration: duration(summary.observedSeconds) })
+            : t('尚未开始观测')}
         </ThemedText>
       </View>
       {segments.length > 0 && (
@@ -46,7 +50,7 @@ export function ActivityCard({
           <View
             style={styles.timeline}
             accessibilityRole="image"
-            accessibilityLabel="今日活动时间轴：走动、静止与无数据时段分布"
+            accessibilityLabel={t('今日活动时间轴：走动、静止与无数据时段分布')}
           >
             {segments.map((segment) => (
               <View
@@ -62,29 +66,29 @@ export function ActivityCard({
             ))}
           </View>
           <View style={styles.legend}>
-            <LegendDot color={theme.tint} label="走动" />
-            <LegendDot color={theme.backgroundSelected} label="静止" />
-            <LegendDot color={`${theme.textSecondary}1F`} label="无数据" />
+            <LegendDot color={theme.tint} label={t('走动')} />
+            <LegendDot color={theme.backgroundSelected} label={t('静止')} />
+            <LegendDot color={`${theme.textSecondary}1F`} label={t('无数据')} />
           </View>
         </>
       )}
       <View style={styles.summary}>
         <View style={[styles.tile, { backgroundColor: theme.background }]}>
           <ThemedText type="small" themeColor="textSecondary">
-            走动
+            {t('走动')}
           </ThemedText>
           <ThemedText style={styles.tileValue}>
             {hasCoverage && summary ? duration(summary.walkingSeconds) : '—'}
           </ThemedText>
           {share !== null && (
             <ThemedText type="small" style={{ color: theme.tintForeground }}>
-              {share >= 1 ? `占已观测 ${share}%` : '不足已观测 1%'}
+              {share >= 1 ? t('占已观测 {share}%', { share }) : t('不足已观测 1%')}
             </ThemedText>
           )}
         </View>
         <View style={[styles.tile, { backgroundColor: theme.background }]}>
           <ThemedText type="small" themeColor="textSecondary">
-            静止
+            {t('静止')}
           </ThemedText>
           <ThemedText style={styles.tileValue}>
             {hasCoverage && summary ? duration(summary.stationarySeconds) : '—'}
@@ -92,10 +96,10 @@ export function ActivityCard({
         </View>
       </View>
       <ThemedText type="small" themeColor="textSecondary">
-        按项圈动作识别估算，仅统计项圈在线且识别有效的时段。
+        {t('按项圈动作识别估算，仅统计项圈在线且识别有效的时段。')}
       </ThemedText>
       <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-        查看健康趋势与声音记录 ›
+        {t('查看健康趋势与声音记录 ›')}
       </ThemedText>
     </Pressable>
   );

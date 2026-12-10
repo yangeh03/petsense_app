@@ -64,6 +64,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "i18n:check": "node tools/check-i18n.cjs --strict",
     "mock:server": "node tools/mock-server.js",
     "generate-icons": "./scripts/generate-icons.sh",
     "test": "node --test tools/*.test.cjs"

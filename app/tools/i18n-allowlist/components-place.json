@@ -1,0 +1,74 @@
+{
+  "entries": [
+    {
+      "file": "src/components/floor-plan.tsx",
+      "literal": "站立",
+      "reason": "户型图行为枚举值：只在组件内做等值比较并上报遥测，不直接展示，翻译会破坏枚举口径"
+    },
+    {
+      "file": "src/components/floor-plan.tsx",
+      "literal": "奔跑",
+      "reason": "户型图行为枚举值：只在组件内做等值比较并上报遥测，不直接展示，翻译会破坏枚举口径"
+    },
+    {
+      "file": "src/components/floor-plan.tsx",
+      "literal": "坐着",
+      "reason": "户型图行为枚举值：只在组件内做等值比较并上报遥测，不直接展示，翻译会破坏枚举口径"
+    },
+    {
+      "file": "src/components/floor-plan.tsx",
+      "literal": "趴着",
+      "reason": "户型图行为枚举值：只在组件内做等值比较并上报遥测，不直接展示，翻译会破坏枚举口径"
+    },
+    {
+      "file": "src/components/floor-plan.tsx",
+      "literal": "客厅",
+      "reason": "户型图内部房间名数据字段（route / roomAt），界面上的房间标签用 t() 翻译，这里保持数据口径"
+    },
+    {
+      "file": "src/components/floor-plan.tsx",
+      "literal": "阳台",
+      "reason": "户型图内部房间名数据字段（route / roomAt），界面上的房间标签用 t() 翻译，这里保持数据口径"
+    },
+    {
+      "file": "src/components/floor-plan.tsx",
+      "literal": "主卧",
+      "reason": "户型图内部房间名数据字段（route / roomAt），界面上的房间标签用 t() 翻译，这里保持数据口径"
+    },
+    {
+      "file": "src/components/floor-plan.tsx",
+      "literal": "次卧",
+      "reason": "户型图内部房间名数据字段（route / roomAt），界面上的房间标签用 t() 翻译，这里保持数据口径"
+    },
+    {
+      "file": "src/components/floor-plan.tsx",
+      "literal": "卫生间",
+      "reason": "户型图内部房间名数据字段（route / roomAt），界面上的房间标签用 t() 翻译，这里保持数据口径"
+    },
+    {
+      "file": "src/components/floor-plan.tsx",
+      "literal": "厨房",
+      "reason": "户型图内部房间名数据字段（route / roomAt），界面上的房间标签用 t() 翻译，这里保持数据口径"
+    },
+    {
+      "file": "src/components/dog-map/dog-map-detail.tsx",
+      "literal": "绿视率",
+      "reason": "模块级指标名表（顶层不能调用 t()），渲染处用 t(metric.label) 翻译"
+    },
+    {
+      "file": "src/components/dog-map/dog-map-detail.tsx",
+      "literal": "人行道",
+      "reason": "模块级指标名表（顶层不能调用 t()），渲染处用 t(metric.label) 翻译"
+    },
+    {
+      "file": "src/components/dog-map/dog-map-detail.tsx",
+      "literal": "交通暴露",
+      "reason": "模块级指标名表（顶层不能调用 t()），渲染处用 t(metric.label) 翻译"
+    },
+    {
+      "file": "src/components/dog-map/dog-map-detail.tsx",
+      "literal": "人流占比",
+      "reason": "模块级指标名表（顶层不能调用 t()），渲染处用 t(metric.label) 翻译"
+    }
+  ]
+}

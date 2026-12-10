@@ -14,12 +14,14 @@ import { ApiError } from '@/services/api';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { resolveInboxItem } from '@/services/agent-inbox';
 type State = 'loading' | 'unavailable' | 'missing' | 'error';
 
 export default function InboxDeepLinkScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user, loading: authLoading } = useAuth();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const rawId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -45,7 +47,7 @@ export default function InboxDeepLinkScreen() {
         const target = data.target;
         if (!target.available) {
           setState('unavailable');
-          setMessage('这条通知的来源已不可用');
+          setMessage(t('这条通知的来源已不可用'));
           return;
         }
         const query = Object.entries(target.params)
@@ -58,14 +60,14 @@ export default function InboxDeepLinkScreen() {
         // 404：条目不存在或不属于当前账号——不会「稍后」变好，如实说明
         if (exc instanceof ApiError && exc.status === 404) {
           setState('missing');
-          setMessage('这条通知不存在，或不属于当前账号');
+          setMessage(t('这条通知不存在，或不属于当前账号'));
           return;
         }
         setState('error');
-        setMessage('暂时打不开这条通知，请稍后再试');
+        setMessage(t('暂时打不开这条通知，请稍后再试'));
       }
     })();
-  }, [authLoading, user, invalid, itemId, router]);
+  }, [authLoading, user, invalid, itemId, router, t]);
 
   if (authLoading || (state === 'loading' && user && !invalid)) {
     return (
@@ -77,38 +79,40 @@ export default function InboxDeepLinkScreen() {
 
   const loggedOut = !user;
   const title = loggedOut
-    ? '请先登录'
+    ? t('请先登录')
     : invalid
-      ? '链接无效'
+      ? t('链接无效')
       : state === 'unavailable'
-        ? '来源已不可用'
+        ? t('来源已不可用')
         : state === 'missing'
-          ? '找不到这条通知'
-          : '打不开';
+          ? t('找不到这条通知')
+          : t('打不开');
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ThemedText type="subtitle">{title}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {loggedOut
-          ? '登录后会自动回到这条通知'
+          ? t('登录后会自动回到这条通知')
           : user && !invalid && state === 'loading'
-            ? '正在打开…'
-            : message || '可以先回到收件箱查看'}
+            ? t('正在打开…')
+            : message || t('可以先回到收件箱查看')}
       </ThemedText>
       {loggedOut ? (
         <Pressable
           onPress={() => router.push('/login')}
           style={[styles.action, { backgroundColor: theme.tintBackground }]}
         >
-          <Text style={[styles.actionText, { color: theme.tintForeground }]}>登录 / 注册</Text>
+          <Text style={[styles.actionText, { color: theme.tintForeground }]}>
+            {t('登录 / 注册')}
+          </Text>
         </Pressable>
       ) : (
         <Pressable
           onPress={() => router.replace('/agent-inbox')}
           style={[styles.action, { backgroundColor: theme.tintBackground }]}
         >
-          <Text style={[styles.actionText, { color: theme.tintForeground }]}>去收件箱</Text>
+          <Text style={[styles.actionText, { color: theme.tintForeground }]}>{t('去收件箱')}</Text>
         </Pressable>
       )}
     </View>

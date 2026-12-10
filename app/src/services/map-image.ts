@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { UwbMap } from '@/types/uwb';
 
 const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
@@ -14,7 +15,7 @@ function crc32(bytes: Uint8Array, start = 0, end = bytes.length) {
 /** Check the complete PNG before handing it to a platform image decoder. CRC is for corruption, not authentication. */
 export function checkMapImage(bg: UwbMap['background']) {
   const fail = () => {
-    throw new Error('底图数据不完整或校验失败，请重新加载');
+    throw new Error(t('底图数据不完整或校验失败，请重新加载'));
   };
   if (
     !bg ||

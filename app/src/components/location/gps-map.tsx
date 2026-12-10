@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { GPS_TILE_URL } from '@/config';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { gpsMapDocument } from '@/services/gps-map-document';
 import type { GpsPoint } from '@/services/gps-view';
 
@@ -17,6 +18,7 @@ export function GpsMap({
   onDragging: (dragging: boolean) => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [attempt, setAttempt] = useState(0);
   const [centerRequest, setCenterRequest] = useState(0);
   const [state, setState] = useState('loading');
@@ -64,7 +66,7 @@ export function GpsMap({
         <View style={styles.status}>
           {state === 'loading' && <ActivityIndicator color={theme.tint} />}
           <ThemedText type="small" themeColor="textSecondary">
-            {state === 'error' ? '底图暂时无法加载，经纬度仍可查看。' : '正在加载 GPS 地图…'}
+            {state === 'error' ? t('底图暂时无法加载，经纬度仍可查看。') : t('正在加载 GPS 地图…')}
           </ThemedText>
           {state === 'error' && (
             <Pressable
@@ -75,7 +77,7 @@ export function GpsMap({
               }}
             >
               <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-                重试底图
+                {t('重试底图')}
               </ThemedText>
             </Pressable>
           )}
@@ -83,7 +85,7 @@ export function GpsMap({
       )}
       <Pressable accessibilityRole="button" onPress={() => setCenterRequest(centerRequest + 1)}>
         <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-          回到项圈位置
+          {t('回到项圈位置')}
         </ThemedText>
       </Pressable>
     </View>

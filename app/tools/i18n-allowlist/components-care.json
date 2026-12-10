@@ -1,0 +1,9 @@
+{
+  "entries": [
+    {
+      "file": "src/components/dashboard/pet-status-strip.tsx",
+      "literal": "正在吠叫",
+      "reason": "与 soundStatus() 返回的中文标签做恒等比较（判断是否正在吠叫），不是界面文案，不能翻译"
+    }
+  ]
+}

@@ -21,6 +21,7 @@ import { SymbolView } from 'expo-symbols';
 import { ThemedText } from '@/components/themed-text';
 import { Shadows } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { agentImageSource } from '@/services/agent';
 import type { AgentAttachment, AgentTarget } from '@/stores/agent-chat';
 import { assistantDisplayName, useCompanionSettingsStore } from '@/stores/companion-settings';
@@ -61,6 +62,7 @@ function AttachmentThumb({
   onRemove: (key: string) => void;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const source = item.imageId
     ? agentImageSource(item.imageId)
     : { uri: item.localUri ?? undefined };
@@ -73,7 +75,7 @@ function AttachmentThumb({
     >
       <Pressable
         accessibilityRole="image"
-        accessibilityLabel={item.status === 'failed' ? '图片上传失败，点击重试' : '聊天图片'}
+        accessibilityLabel={item.status === 'failed' ? t('图片上传失败，点击重试') : t('聊天图片')}
         onPress={() => item.status === 'failed' && onRetry(item.key)}
         style={StyleSheet.absoluteFill}
       >
@@ -87,7 +89,7 @@ function AttachmentThumb({
       {item.status === 'failed' ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="重试上传图片"
+          accessibilityLabel={t('重试上传图片')}
           style={[styles.thumbVeil, styles.thumbCenter]}
           onPress={() => onRetry(item.key)}
         >
@@ -100,7 +102,7 @@ function AttachmentThumb({
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="移除图片"
+        accessibilityLabel={t('移除图片')}
         style={[styles.thumbRemove, { backgroundColor: theme.background }]}
         onPress={() => onRemove(item.key)}
       >
@@ -135,6 +137,7 @@ export function AgentComposer({
   onRemoveAttachment,
 }: Props) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [showTargets, setShowTargets] = useState(false);
   const [showPickSource, setShowPickSource] = useState(false);
   const settings = useCompanionSettingsStore((state) => state.settings);
@@ -143,12 +146,12 @@ export function AgentComposer({
   const firstFailed = attachments.find((item) => item.status === 'failed');
   const targetLabel =
     target === 'pet'
-      ? (petName ?? '爱宠')
+      ? (petName ?? t('爱宠'))
       : target === 'assistant'
         ? assistantName
         : target === 'both'
-          ? '两位'
-          : '大家';
+          ? t('两位')
+          : t('大家');
   const targetOptions: AgentTarget[] = dualAgent
     ? ['auto', 'pet', 'assistant', 'both']
     : ['auto', 'pet', 'assistant'];
@@ -169,13 +172,13 @@ export function AgentComposer({
       {/* 上传状态提示（spec §4.1/§5）：上传中说明为何不可发；失败透出服务端原因（含超配额清理提示） */}
       {uploading ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.uploadHint}>
-          图片上传中…
+          {t('图片上传中…')}
         </ThemedText>
       ) : firstFailed ? (
         <ThemedText type="small" themeColor="danger" style={styles.uploadHint}>
           {firstFailed.failReason
-            ? `${firstFailed.failReason}，可点图片重试或移除`
-            : '有图片未上传成功，可点图片重试或移除后再发送'}
+            ? t('{reason}，可点图片重试或移除', { reason: firstFailed.failReason })
+            : t('有图片未上传成功，可点图片重试或移除后再发送')}
         </ThemedText>
       ) : null}
       {/* 引用预览：这条话是接着谁的哪一句说的；取消后只是不带上引用，仍留在当前会话 */}
@@ -187,11 +190,11 @@ export function AgentComposer({
             numberOfLines={1}
             style={styles.quoteText}
           >
-            {`引用 ${quote.name}：${quote.text}`}
+            {t('引用 {name}：{text}', { name: quote.name, text: quote.text })}
           </ThemedText>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="取消引用"
+            accessibilityLabel={t('取消引用')}
             hitSlop={8}
             style={styles.quoteCancel}
             onPress={onCancelQuote}
@@ -225,12 +228,12 @@ export function AgentComposer({
             >
               <ThemedText type="smallBold">
                 {value === 'both'
-                  ? '两位都回'
+                  ? t('两位都回')
                   : value === 'pet'
-                    ? (petName ?? '爱宠')
+                    ? (petName ?? t('爱宠'))
                     : value === 'assistant'
                       ? assistantName
-                      : '大家'}
+                      : t('大家')}
               </ThemedText>
             </Pressable>
           ))}
@@ -246,7 +249,7 @@ export function AgentComposer({
               onPick('library');
             }}
           >
-            <ThemedText type="smallBold">相册</ThemedText>
+            <ThemedText type="smallBold">{t('相册')}</ThemedText>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -256,7 +259,7 @@ export function AgentComposer({
               onPick('camera');
             }}
           >
-            <ThemedText type="smallBold">拍摄</ThemedText>
+            <ThemedText type="smallBold">{t('拍摄')}</ThemedText>
           </Pressable>
         </View>
       ) : null}
@@ -268,7 +271,7 @@ export function AgentComposer({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`选择发言对象，当前${targetLabel}`}
+          accessibilityLabel={t('选择发言对象，当前{target}', { target: targetLabel })}
           accessibilityState={{ expanded: showTargets }}
           style={[styles.targetButton, { backgroundColor: theme.backgroundSelected }]}
           onPress={() => {
@@ -280,7 +283,7 @@ export function AgentComposer({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="添加图片"
+          accessibilityLabel={t('添加图片')}
           accessibilityState={{ disabled: !canAttach, expanded: showPickSource }}
           disabled={!canAttach}
           style={[styles.targetButton, { backgroundColor: theme.backgroundSelected }]}
@@ -313,21 +316,21 @@ export function AgentComposer({
             multiline
             maxLength={4000}
             editable={!busy}
-            placeholder="说给伙伴听…"
+            placeholder={t('说给伙伴听…')}
             placeholderTextColor={theme.textSecondary}
             style={[
               styles.input,
               { color: theme.text },
               Platform.OS !== 'web' && StyleSheet.absoluteFill,
             ]}
-            accessibilityLabel="给伙伴的消息"
+            accessibilityLabel={t('给伙伴的消息')}
           />
         </View>
         <Pressable
           disabled={!canSend}
           onPress={onSend}
           accessibilityRole="button"
-          accessibilityLabel="发送"
+          accessibilityLabel={t('发送')}
           accessibilityState={{ disabled: !canSend }}
           style={[
             styles.send,

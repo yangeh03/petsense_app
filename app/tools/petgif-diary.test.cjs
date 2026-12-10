@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 
+const { i18nStub } = require('./helpers/i18n-stub.cjs');
 function load(api, uploads = {}) {
   const module = { exports: {} };
   const dependencies = {
@@ -26,7 +27,7 @@ function load(api, uploads = {}) {
     {
       module,
       exports: module.exports,
-      require: (name) => dependencies[name],
+      require: (name) => (name === '@/i18n' ? i18nStub : dependencies[name]),
       AbortController,
       AbortSignal,
       FormData,

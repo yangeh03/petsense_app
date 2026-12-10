@@ -6,6 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { API_BASE_URL } from '@/config';
+import { t } from '@/i18n';
 import {
   buildUploadForm,
   IS_WEB_LIKE,
@@ -122,7 +123,7 @@ export async function request<T>(
     body,
     signal: options.signal,
   });
-  if (options.signal?.aborted) throw new Error('请求已取消');
+  if (options.signal?.aborted) throw new Error(t('请求已取消'));
   return parseApiResponse<T>(response.status, await response.text());
 }
 
@@ -139,7 +140,7 @@ async function parseApiResponse<T>(status: number, body: string): Promise<T> {
     const message =
       payload && typeof payload === 'object' && 'message' in payload
         ? String((payload as { message: unknown }).message)
-        : `请求失败（${status}）`;
+        : t('请求失败（{status}）', { status });
     throw new ApiError(message, status, payload ?? undefined);
   }
   if (
@@ -148,7 +149,7 @@ async function parseApiResponse<T>(status: number, body: string): Promise<T> {
     'success' in payload &&
     (payload as { success: unknown }).success === false
   ) {
-    throw new ApiError(String((payload as { message?: unknown }).message ?? '请求失败'), status);
+    throw new ApiError(String((payload as { message?: unknown }).message ?? t('请求失败')), status);
   }
   return payload as T;
 }

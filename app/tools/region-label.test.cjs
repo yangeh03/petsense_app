@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const { test } = require('node:test');
+const { i18nStub } = require('./helpers/i18n-stub.cjs');
 const exportsObject = {};
 vm.runInNewContext(
   ts.transpileModule(
@@ -12,7 +13,7 @@ vm.runInNewContext(
     ),
     { compilerOptions: { module: ts.ModuleKind.CommonJS } },
   ).outputText,
-  { exports: exportsObject },
+  { exports: exportsObject, require: (name) => (name === '@/i18n' ? i18nStub : undefined) },
 );
 const label = exportsObject.regionLabel;
 const map = { mapId: 'room', version: 'v1', regionsRevision: 'a' };

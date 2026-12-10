@@ -4,6 +4,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
+const { i18nStub } = require('./i18n-stub.cjs');
+
 function load(file, dependencies = {}) {
   const module = { exports: {} };
   vm.runInNewContext(
@@ -13,7 +15,8 @@ function load(file, dependencies = {}) {
     {
       module,
       exports: module.exports,
-      require: (name) => dependencies[name],
+      // 被测模块 import '@/i18n' 时默认给中文桩，测试不必逐个声明。
+      require: (name) => (name === '@/i18n' ? i18nStub : dependencies[name]),
       setTimeout,
       clearTimeout,
       setInterval: () => 0,
@@ -26,4 +29,4 @@ function load(file, dependencies = {}) {
   return module.exports;
 }
 
-module.exports = { load };
+module.exports = { load, i18nStub };

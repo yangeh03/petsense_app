@@ -18,6 +18,7 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import {
   createNearbyQuery,
   disableDiscoveryLocation,
@@ -44,6 +45,7 @@ export default function NearbyScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const viewerId = user?.id ?? 0;
   const activeViewer = useRef(viewerId);
@@ -100,18 +102,18 @@ export default function NearbyScreen() {
     if (!permission.granted) {
       throw new LocationPermissionError(
         permission.canAskAgain
-          ? '需要位置权限才能查找附近宠友。'
-          : '位置权限已被拒绝。请在系统设置中允许 PetSense 使用期间定位，再回来重试。',
+          ? t('需要位置权限才能查找附近宠友。')
+          : t('位置权限已被拒绝。请在系统设置中允许 PetSense 使用期间定位，再回来重试。'),
         permission.canAskAgain,
       );
     }
     const enabled = await Location.hasServicesEnabledAsync();
-    if (!enabled) throw new Error('系统定位服务已关闭，请开启后重试。');
+    if (!enabled) throw new Error(t('系统定位服务已关闭，请开启后重试。'));
     const location = await Location.getCurrentPositionAsync({
       accuracy: Location.Accuracy.Balanced,
     });
     const accuracyMeters = location.coords.accuracy ?? 1001;
-    if (accuracyMeters > 1000) throw new Error('当前位置精度不足，请到开阔处重试。');
+    if (accuracyMeters > 1000) throw new Error(t('当前位置精度不足，请到开阔处重试。'));
     return {
       latitude: location.coords.latitude,
       longitude: location.coords.longitude,
@@ -152,7 +154,7 @@ export default function NearbyScreen() {
       setPostCursor(nearbyPosts.page.nextCursor);
       setSearched(true);
     } catch (exc) {
-      reportError(exc, '查找附近宠友失败，请重试');
+      reportError(exc, t('查找附近宠友失败，请重试'));
     } finally {
       setLoading(false);
     }
@@ -187,7 +189,7 @@ export default function NearbyScreen() {
         }
       }
     } catch (exc) {
-      reportError(exc, '附近设置保存失败，请重试');
+      reportError(exc, t('附近设置保存失败，请重试'));
     } finally {
       setLoading(false);
     }
@@ -211,7 +213,7 @@ export default function NearbyScreen() {
       }
       setError('');
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '加载更多失败，请重新查找');
+      setError(exc instanceof Error ? exc.message : t('加载更多失败，请重新查找'));
     } finally {
       setLoading(false);
     }
@@ -221,18 +223,20 @@ export default function NearbyScreen() {
     <ThemedView style={[styles.screen, { paddingTop: insets.top + Spacing.two }]}>
       <View style={styles.content}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} accessibilityLabel="返回社区">
+          <Pressable onPress={() => router.back()} accessibilityLabel={t('返回社区')}>
             <SymbolView
               name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
               size={24}
               tintColor={theme.tint}
             />
           </Pressable>
-          <ThemedText type="subtitle">附近的人</ThemedText>
+          <ThemedText type="subtitle">{t('附近的人')}</ThemedText>
           <View style={styles.spacer} />
         </View>
         <ThemedText type="small" themeColor="textSecondary">
-          仅在使用时定位。附近动态来自主动开启位置公开的宠友；其他人只看到距离范围，不会看到你的坐标。
+          {t(
+            '仅在使用时定位。附近动态来自主动开启位置公开的宠友；其他人只看到距离范围，不会看到你的坐标。',
+          )}
         </ThemedText>
         <View style={styles.radiusRow}>
           {([1, 5, 10, 20] as const).map((item) => (
@@ -259,7 +263,7 @@ export default function NearbyScreen() {
           style={[styles.primary, { backgroundColor: theme.tint, opacity: loading ? 0.6 : 1 }]}
         >
           <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-            查找附近宠友
+            {t('查找附近宠友')}
           </ThemedText>
         </Pressable>
         <Pressable
@@ -267,21 +271,21 @@ export default function NearbyScreen() {
           disabled={loading || preferenceState === 'loading'}
           accessibilityLabel={
             preferenceState === 'failed'
-              ? '附近设置加载失败，点击重试'
+              ? t('附近设置加载失败，点击重试')
               : discoverable
-                ? '关闭附近宠友发现我'
-                : '允许附近宠友发现我'
+                ? t('关闭附近宠友发现我')
+                : t('允许附近宠友发现我')
           }
           style={[styles.toggle, { borderColor: theme.backgroundSelected }]}
         >
           <ThemedText type="smallBold">
             {preferenceState === 'loading'
-              ? '正在读取附近设置…'
+              ? t('正在读取附近设置…')
               : preferenceState === 'failed'
-                ? '附近设置加载失败 · 点击重试'
+                ? t('附近设置加载失败 · 点击重试')
                 : preferenceOwner === viewerId && discoverable
-                  ? '附近宠友可以发现我 · 点击关闭'
-                  : '允许附近宠友发现我 · 当前关闭'}
+                  ? t('附近宠友可以发现我 · 点击关闭')
+                  : t('允许附近宠友发现我 · 当前关闭')}
           </ThemedText>
         </Pressable>
         {!!error && (
@@ -293,10 +297,10 @@ export default function NearbyScreen() {
           <Pressable
             onPress={() => void Linking.openSettings()}
             style={[styles.toggle, { borderColor: theme.tint }]}
-            accessibilityLabel="打开系统设置"
+            accessibilityLabel={t('打开系统设置')}
           >
             <ThemedText type="smallBold" style={{ color: theme.tintForeground }}>
-              打开系统设置
+              {t('打开系统设置')}
             </ThemedText>
           </Pressable>
         )}
@@ -315,7 +319,7 @@ export default function NearbyScreen() {
                 type="small"
                 style={{ color: section === item ? theme.onTint : theme.text }}
               >
-                {item === 'users' ? '附近宠友' : '附近动态'}
+                {item === 'users' ? t('附近宠友') : t('附近动态')}
               </ThemedText>
             </Pressable>
           ))}
@@ -326,8 +330,8 @@ export default function NearbyScreen() {
           (section === 'users' ? users.length === 0 : posts.length === 0) && (
             <ThemedText type="small" themeColor="textSecondary">
               {section === 'users'
-                ? '当前范围内还没有公开位置的宠友'
-                : '当前范围内还没有附近宠友的动态'}
+                ? t('当前范围内还没有公开位置的宠友')
+                : t('当前范围内还没有附近宠友的动态')}
             </ThemedText>
           )}
         {section === 'users' ? (
@@ -351,7 +355,7 @@ export default function NearbyScreen() {
               queryOwner === viewerId && nextCursor ? (
                 <Pressable onPress={() => void loadMore()}>
                   <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                    加载更多
+                    {t('加载更多')}
                   </ThemedText>
                 </Pressable>
               ) : undefined
@@ -370,7 +374,7 @@ export default function NearbyScreen() {
                   {item.avatar_emoji} {item.display_name}
                 </ThemedText>
                 <ThemedText type="small" numberOfLines={2}>
-                  {item.caption || '查看图片动态'}
+                  {item.caption || t('查看图片动态')}
                 </ThemedText>
               </Pressable>
             )}
@@ -378,7 +382,7 @@ export default function NearbyScreen() {
               queryOwner === viewerId && postCursor ? (
                 <Pressable onPress={() => void loadMore()}>
                   <ThemedText type="small" style={{ color: theme.tintForeground }}>
-                    加载更多
+                    {t('加载更多')}
                   </ThemedText>
                 </Pressable>
               ) : undefined

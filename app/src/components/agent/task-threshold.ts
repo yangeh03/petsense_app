@@ -6,6 +6,8 @@
  * 当作秒再除以 60（3 次会变成 0），分钟也不得被四舍五入丢精度。
  */
 
+import { t } from '@/i18n';
+
 export type TaskThresholdCondition = {
   metric: 'walkSeconds' | 'soundEventCount';
   op: 'at_least' | 'at_most';
@@ -15,7 +17,7 @@ export type TaskThresholdCondition = {
 
 /** 输入框的单位标签：走动=分钟，声音事件=次 */
 export function thresholdUnitLabel(metric: TaskThresholdCondition['metric']): string {
-  return metric === 'walkSeconds' ? '分钟' : '次';
+  return metric === 'walkSeconds' ? t('分钟') : t('次');
 }
 
 /** 阈值输入框的显示值（保留原始精度；声音次数原样返回） */
@@ -50,7 +52,9 @@ export function conditionSummary(condition: TaskThresholdCondition): string {
     condition.metric === 'walkSeconds'
       ? String(Number((condition.value / 60).toFixed(2)))
       : String(condition.value);
-  const direction = condition.op === 'at_least' ? '达到或超过' : '不多于';
-  const scope = condition.scope === 'daily' ? '单日' : '累计';
+  // 方向词在条件摘要里是句中成分（小写），在编辑器里是独立按钮（首字母大写），用 @语境 区分
+  const direction = condition.op === 'at_least' ? t('达到或超过@condition') : t('不多于@condition');
+  const scope = condition.scope === 'daily' ? t('单日') : t('累计');
+  // 片段都已译好，按中文语序拼接（key 里不再留无中文的模板，检查器才校验得到）
   return `${scope} ${direction} ${value} ${unit}`;
 }

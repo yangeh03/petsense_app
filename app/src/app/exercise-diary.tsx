@@ -10,6 +10,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { getDiaryJob } from '@/services/petgif';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import {
   createExerciseDiary,
   downloadDiaryPoster,
@@ -18,6 +19,7 @@ import {
 } from '@/services/exercise-diary';
 
 export default function ExerciseDiaryScreen() {
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ petId: string; jobId?: string }>();
   const { user } = useAuth();
   return user ? (
@@ -27,7 +29,7 @@ export default function ExerciseDiaryScreen() {
       jobId={params.jobId}
     />
   ) : (
-    <ThemedText>登录后查看运动日记</ThemedText>
+    <ThemedText>{t('登录后查看运动日记')}</ThemedText>
   );
 }
 
@@ -35,6 +37,7 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
   const router = useRouter();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const [data, setData] = useState<DiaryCollection>();
   const [selectedId, setSelectedId] = useState(jobId);
   const [poster, setPoster] = useState<{ jobId: string; uri: string }>();
@@ -59,7 +62,7 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
           if (result.jobs.some((job) => job.status === 'queued' || job.status === 'running'))
             timer = setTimeout(() => void load(), interval);
         } catch {
-          if (!controller.signal.aborted) setMessage('暂时无法读取日记，请刷新重试');
+          if (!controller.signal.aborted) setMessage(t('暂时无法读取日记，请刷新重试'));
         }
       };
       void load();
@@ -67,7 +70,7 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
         controller.abort();
         clearTimeout(timer);
       };
-    }, [petId, refresh]),
+    }, [petId, refresh, t]),
   );
 
   useEffect(() => {
@@ -84,13 +87,13 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
         setPoster({ jobId: readyId, uri: result });
       })
       .catch(() => {
-        if (alive) setMessage('海报加载失败，请刷新重试');
+        if (alive) setMessage(t('海报加载失败，请刷新重试'));
       });
     return () => {
       alive = false;
       if (uri && Platform.OS === 'web') URL.revokeObjectURL(uri);
     };
-  }, [readyId, refresh]);
+  }, [readyId, refresh, t]);
 
   async function generate(replaceJobId: string) {
     setBusy(true);
@@ -100,7 +103,7 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
       setSelectedId(job.jobId);
       setRefresh((value) => value + 1);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : '提交失败，请重试');
+      setMessage(error instanceof Error ? error.message : t('提交失败，请重试'));
     } finally {
       setBusy(false);
     }
@@ -118,17 +121,17 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
         link.href = uri;
         link.download = 'PetSense-运动日记.png';
         link.click();
-        setMessage('已开始下载');
+        setMessage(t('已开始下载'));
       } else {
         if (!(await requestPermissionsAsync(true)).granted) {
-          setMessage('允许添加照片后即可保存海报');
+          setMessage(t('允许添加照片后即可保存海报'));
           return;
         }
         await saveToLibraryAsync(uri);
-        setMessage('已保存到相册');
+        setMessage(t('已保存到相册'));
       }
     } catch {
-      setMessage('保存失败，请重试');
+      setMessage(t('保存失败，请重试'));
     } finally {
       setBusy(false);
     }
@@ -140,25 +143,25 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.four }]}
     >
-      {!data && !message && <ThemedText>正在读取日记…</ThemedText>}
+      {!data && !message && <ThemedText>{t('正在读取日记…')}</ThemedText>}
       {selected && (
         <>
           <ThemedText type="small" themeColor="textSecondary">
             {selected.date}
           </ThemedText>
-          {pending ? <ThemedText>日记生成中，可以稍后回来查看</ThemedText> : null}
+          {pending ? <ThemedText>{t('日记生成中，可以稍后回来查看')}</ThemedText> : null}
           {selected.status === 'failed' || selected.status === 'unknown' ? (
-            <ThemedText>{selected.message || '暂时无法获取生成结果'}</ThemedText>
+            <ThemedText>{selected.message || t('暂时无法获取生成结果')}</ThemedText>
           ) : null}
           {selected.status === 'unknown' && (
             <Action
               onPress={() => {
                 void getDiaryJob(selected.jobId)
                   .then(() => setRefresh((value) => value + 1))
-                  .catch(() => setMessage('暂时无法查询，请稍后再试'));
+                  .catch(() => setMessage(t('暂时无法查询，请稍后再试')));
               }}
             >
-              查询生成状态
+              {t('查询生成状态')}
             </Action>
           )}
           {uri && readyId && (
@@ -166,19 +169,19 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
               <Image
                 source={uri}
                 contentFit="contain"
-                accessibilityLabel="运动日记海报"
+                accessibilityLabel={t('运动日记海报')}
                 style={[styles.poster, { aspectRatio: selected.mode === 'ai' ? 0.56 : 0.75 }]}
               />
               <View style={styles.actions}>
                 <Action onPress={() => void save()} disabled={busy}>
-                  {Platform.OS === 'web' ? '下载海报' : '保存到相册'}
+                  {Platform.OS === 'web' ? t('下载海报') : t('保存到相册')}
                 </Action>
                 <Action
                   onPress={() =>
                     router.push({ pathname: '/create', params: { diaryJobId: readyId } })
                   }
                 >
-                  去社区发布
+                  {t('去社区发布')}
                 </Action>
               </View>
             </>
@@ -188,7 +191,7 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
             selected.mode === 'ai' &&
             (selected.status === 'completed' || selected.status === 'failed') && (
               <Action onPress={() => void generate(selected.jobId)} disabled={busy}>
-                {selected.status === 'failed' ? '重试生成' : '重新生成'}
+                {selected.status === 'failed' ? t('重试生成') : t('重新生成')}
               </Action>
             )}
         </>
@@ -202,13 +205,13 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
               setRefresh((value) => value + 1);
             }}
           >
-            刷新日记
+            {t('刷新日记')}
           </Action>
         </>
       ) : null}
       {data && data.jobs.length > 1 && (
         <>
-          <ThemedText type="smallBold">近期日记</ThemedText>
+          <ThemedText type="smallBold">{t('近期日记')}</ThemedText>
           {data.jobs
             .filter((job) => job.jobId !== selected?.jobId)
             .map((job) => (
@@ -219,7 +222,7 @@ function DiaryContent({ petId, jobId }: { petId: number; jobId?: string }) {
                   setSelectedId(job.jobId);
                 }}
               >
-                {job.date} · {job.mode === 'ai' ? 'AI 海报' : '运动日记'}
+                {job.date} · {job.mode === 'ai' ? t('AI 海报') : t('运动日记')}
               </Action>
             ))}
         </>

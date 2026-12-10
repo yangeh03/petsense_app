@@ -4,6 +4,7 @@ import Svg, { Defs, LinearGradient, Line, Path, Stop, Circle } from 'react-nativ
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useTranslation } from '@/i18n';
 import type { SeriesPoint } from '@/types/telemetry';
 
 type LineChartProps = {
@@ -43,6 +44,7 @@ export function LineChart({
   height: heightProp,
 }: LineChartProps) {
   const { width: windowWidth } = useWindowDimensions();
+  const { t } = useTranslation();
   const chartWidth = width ?? Math.min(windowWidth - Spacing.four * 2, 640);
   const chartHeight = heightProp ?? 220;
   const [layoutHeight, setLayoutHeight] = useState(chartHeight);
@@ -57,7 +59,7 @@ export function LineChart({
     return (
       <View style={[styles.empty, { width: chartWidth, height: chartHeight }]}>
         <ThemedText type="small" themeColor="textSecondary">
-          等待数据…
+          {t('等待数据…')}
         </ThemedText>
       </View>
     );
@@ -133,7 +135,7 @@ export function LineChart({
       </View>
       <View style={styles.footer}>
         <ThemedText type="small" themeColor="textSecondary">
-          最近 {points.length} 个采样点
+          {t('最近 {count} 个采样点', { count: points.length })}
         </ThemedText>
         <ThemedText type="smallBold" style={{ color }}>
           {lastPoint.v.toFixed(decimals)} {unit}

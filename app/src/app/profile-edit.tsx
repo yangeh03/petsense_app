@@ -16,12 +16,14 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/i18n';
 import { fetchUserProfile, updatePublicProfile } from '@/services/api';
 
 export default function ProfileEditScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user, refreshUser } = useAuth();
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
@@ -43,12 +45,12 @@ export default function ProfileEditScreen() {
         setError('');
       })
       .catch((exc) => {
-        if (active) setError(exc instanceof Error ? exc.message : '资料加载失败');
+        if (active) setError(exc instanceof Error ? exc.message : t('资料加载失败'));
       });
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, t]);
 
   const save = async () => {
     if (version == null || saving) return;
@@ -64,7 +66,7 @@ export default function ProfileEditScreen() {
       await refreshUser();
       router.back();
     } catch (exc) {
-      setError(exc instanceof Error ? exc.message : '保存失败，请重试');
+      setError(exc instanceof Error ? exc.message : t('保存失败，请重试'));
     } finally {
       setSaving(false);
     }
@@ -74,32 +76,32 @@ export default function ProfileEditScreen() {
     <ThemedView style={[styles.screen, { paddingTop: insets.top + Spacing.two }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} accessibilityLabel="取消编辑">
+          <Pressable onPress={() => router.back()} accessibilityLabel={t('取消编辑')}>
             <SymbolView
               name={{ ios: 'xmark', android: 'close', web: 'close' }}
               size={24}
               tintColor={theme.tint}
             />
           </Pressable>
-          <ThemedText type="subtitle">编辑公开资料</ThemedText>
+          <ThemedText type="subtitle">{t('编辑公开资料')}</ThemedText>
           <View style={styles.spacer} />
         </View>
         {version == null && !error && <ActivityIndicator color={theme.tint} />}
-        <ThemedText type="smallBold">展示名</ThemedText>
+        <ThemedText type="smallBold">{t('展示名')}</ThemedText>
         <TextInput
           value={displayName}
           onChangeText={setDisplayName}
           maxLength={40}
           style={[styles.input, { color: theme.text, borderColor: theme.backgroundSelected }]}
         />
-        <ThemedText type="smallBold">头像表情</ThemedText>
+        <ThemedText type="smallBold">{t('头像表情')}</ThemedText>
         <TextInput
           value={avatarEmoji}
           onChangeText={setAvatarEmoji}
           maxLength={16}
           style={[styles.input, { color: theme.text, borderColor: theme.backgroundSelected }]}
         />
-        <ThemedText type="smallBold">简介</ThemedText>
+        <ThemedText type="smallBold">{t('简介')}</ThemedText>
         <TextInput
           value={bio}
           onChangeText={setBio}
@@ -122,7 +124,7 @@ export default function ProfileEditScreen() {
           style={[styles.save, { backgroundColor: theme.tint }]}
         >
           <ThemedText type="smallBold" style={{ color: theme.onTint }}>
-            {saving ? '保存中…' : '保存资料'}
+            {saving ? t('保存中…') : t('保存资料')}
           </ThemedText>
         </Pressable>
       </ScrollView>
