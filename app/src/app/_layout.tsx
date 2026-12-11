@@ -175,7 +175,7 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
-  // 语言水合完成前不渲染导航：否则会先按默认英文画一屏，再跳到已保存的中文。
+  // 先读取已保存的语言，再渲染导航，避免启动时界面语言闪变。
   const hydrated = useLanguageStore((state) => state.hydrated);
   useEffect(() => {
     void useLanguageStore.getState().hydrate();

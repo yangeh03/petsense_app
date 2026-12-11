@@ -1,8 +1,8 @@
 /**
- * 界面语言：默认英文，选择持久化到 AsyncStorage。
+ * 界面语言：默认中文，选择持久化到 AsyncStorage。
  *
- * 读取时机在根布局：语言水合完成前不渲染导航，避免先闪一屏英文再跳中文。
- * 非法或缺失的存储值一律回落到英文（默认英文是产品要求，不是系统语言推断）。
+ * 根布局在读取语言偏好后渲染导航，避免启动时界面语言闪变。
+ * 非法或缺失的存储值一律回落到中文。
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -12,11 +12,11 @@ export type Language = 'en' | 'zh';
 
 export const LANGUAGE_STORAGE_KEY = 'petsense.language';
 
-/** 没有存储值、存储损坏或读取失败都落到英文。 */
-export const DEFAULT_LANGUAGE: Language = 'en';
+/** 没有存储值、存储损坏或读取失败都落到中文。 */
+export const DEFAULT_LANGUAGE: Language = 'zh';
 
 export function parseLanguage(raw: string | null | undefined): Language {
-  return raw === 'zh' ? 'zh' : DEFAULT_LANGUAGE;
+  return raw === 'en' || raw === 'zh' ? raw : DEFAULT_LANGUAGE;
 }
 
 type LanguageState = {

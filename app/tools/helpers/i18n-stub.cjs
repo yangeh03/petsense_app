@@ -30,9 +30,9 @@ const useLanguageStore = {
 };
 
 const i18nStub = {
-  DEFAULT_LANGUAGE: 'en',
+  DEFAULT_LANGUAGE: 'zh',
   LANGUAGE_STORAGE_KEY: 'petsense.language',
-  parseLanguage: (raw) => (raw === 'zh' ? 'zh' : 'en'),
+  parseLanguage: (raw) => (raw === 'en' ? 'en' : 'zh'),
   t: translate,
   translate,
   hasTranslation: () => true,

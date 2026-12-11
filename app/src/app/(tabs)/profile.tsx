@@ -110,7 +110,7 @@ export default function ProfileScreen() {
                 {t('去登录 / 注册')}
               </ThemedText>
             </Pressable>
-            {/* 未登录也要能切语言：默认英文，读不懂登录页时先切回中文。 */}
+            {/* 未登录时也可切换界面语言。 */}
             <View style={styles.guestLanguage}>
               <ThemedText type="small" themeColor="textSecondary">
                 {t('语言')}

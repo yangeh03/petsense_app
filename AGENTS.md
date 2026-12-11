@@ -31,7 +31,7 @@
 
 ## 中英文切换
 
-- 界面默认英文，入口在「我的」页（登录前也可用），选择持久化在 AsyncStorage `petsense.language`，切换立即生效
+- 界面默认中文，入口在「我的」页（登录前也可用），选择持久化在 AsyncStorage `petsense.language`，切换立即生效
 - 中文原文即 key：`t('今日')` 中文模式回原文、英文模式查 `app/src/i18n/messages/en.*.ts`；组件必须用 `useTranslation()` 的 `t`（否则切语言不重渲染），非 React 模块用模块级 `t` 且只能在函数体内调用
 - 译文分片按领域独占维护，key 一律加引号、占位符 `{name}` 两边一致；同一中文要不同英文用 `原文@语境`
 - 服务端下发内容、存储键、API 参数与枚举码、开发日志不翻译，登记到 `app/tools/i18n-allowlist/*.json`

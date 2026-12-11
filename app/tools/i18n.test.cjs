@@ -53,7 +53,7 @@ test('白名单条目都还在被使用（不留失效条目）', () => {
   );
 });
 
-test('默认语言是英文，存储值非法时回落英文', () => {
+test('默认语言是中文，存储值非法时回落中文', () => {
   const { parseLanguage, DEFAULT_LANGUAGE } = load('i18n/language-store.ts', {
     zustand: {
       create: (init) =>
@@ -66,13 +66,13 @@ test('默认语言是英文，存储值非法时回落英文', () => {
       default: { getItem: async () => null, setItem: async () => {} },
     },
   });
-  assert.equal(DEFAULT_LANGUAGE, 'en');
-  assert.equal(parseLanguage(null), 'en');
-  assert.equal(parseLanguage(undefined), 'en');
+  assert.equal(DEFAULT_LANGUAGE, 'zh');
+  assert.equal(parseLanguage(null), 'zh');
+  assert.equal(parseLanguage(undefined), 'zh');
   assert.equal(parseLanguage('en'), 'en');
   assert.equal(parseLanguage('zh'), 'zh');
-  assert.equal(parseLanguage('fr'), 'en');
-  assert.equal(parseLanguage(''), 'en');
+  assert.equal(parseLanguage('fr'), 'zh');
+  assert.equal(parseLanguage(''), 'zh');
 });
 
 test('translate：中文回原文、英文查表、占位符替换、@语境消歧、缺表回落', () => {
