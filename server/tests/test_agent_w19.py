@@ -245,6 +245,25 @@ class LoopSearchSourceTests(unittest.TestCase):
         return {'text': self.stance + text, 'function_calls': list(calls),
                 'web_search_calls': [], 'citations': [], 'usage': {}}
 
+    def test_assistant_only_history(self):
+        self.context['history'] = [
+            {'text': '之前的问题', 'reply': '之前的回答'},
+            {'text': '', 'reply': '主动提醒'},
+            {'text': '   ', 'reply': '后续提醒'},
+            {'text': '', 'images': [{'id': 'photo'}], 'reply': '看到了'},
+        ]
+        url = 'data:image/jpeg;base64,AAAA'
+        with patch.object(loop.attachments, 'load_data_url', return_value=url), \
+                patch.object(model, 'respond', return_value=self._turn('晴。')) as respond:
+            loop.run_dialogue(self.context)
+        messages = model._chat_messages(respond.call_args.args[0])
+        self.assertEqual([(m['role'], m['content']) for m in messages[1:]], [
+            ('user', '之前的问题'), ('assistant', '之前的回答'),
+            ('assistant', '主动提醒'), ('assistant', '后续提醒'),
+            ('user', [{'type': 'image_url', 'image_url': {'url': url}}]),
+            ('assistant', '看到了'), ('user', self.context['text']),
+        ])
+
     def test_search_result_becomes_web_source(self):
         call = {'name': 'search_web', 'call_id': 'call_1',
                 'arguments': json.dumps({'query': '上海天气'})}

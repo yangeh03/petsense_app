@@ -827,8 +827,12 @@ def run_dialogue(context, on_progress=None):
         system_content += '\n' + str(context['care_hint']) + '。'
     input_items = [{'role': 'system', 'content': system_content}]
     for index, old in enumerate(history):
-        input_items.append({'role': 'user', 'content': _owner_content(
-            old['text'], old.get('images') or [], index == inline_history_index, user_id, image_notes)})
+        # 主动提醒可能只有助手发言，不能向模型补一条空的用户消息。
+        images = old.get('images') or []
+        text = old['text'] or ''
+        if text.strip() or images:
+            input_items.append({'role': 'user', 'content': _owner_content(
+                text, images, index == inline_history_index, user_id, image_notes)})
         if old['reply']:
             input_items.append({'role': 'assistant', 'content': old['reply']})
     owner_content = _owner_content(context.get('assigned_request', context['text']),
